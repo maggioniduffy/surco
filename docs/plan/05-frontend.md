@@ -13,10 +13,10 @@ Build the field dashboard exactly as `components.md` specifies, wired to the pha
 
 ## Tasks
 
-- [ ] Typed API client (`apps/web/src/lib/api.ts`) from the phase 03 OpenAPI schema (generated types or hand-written zod schemas; record the choice). No `any`.
-- [ ] Zustand store: selected field, selected date, draw mode, and UI state. Server data goes through a fetch layer with caching, not the store. Pick one (e.g. TanStack Query or SWR); adding a dependency is a stack decision, so record it.
-- [ ] Copy module: every UI string comes from `copy.md`, kept in one `copy.ts`, with the status headline logic implemented exactly as `copy.md` defines it. No inline strings in components.
-- [ ] Layout per `components.md` and the `tokens.md` layout rules: the map column stretches to the side column's height, plus the responsive breakpoints.
+- [x] Typed API client (`apps/web/lib/api.ts`) from the phase 03 OpenAPI schema (openapi-typescript). No `any`.
+- [x] Zustand store: selected field, selected date, draw mode, and UI state. Server data goes through a fetch layer with caching, not the store. TanStack Query owns the server cache.
+- [x] Copy module: every UI string comes from `copy.md`, kept in one `copy.ts`, with the status headline logic implemented exactly as `copy.md` defines it. No inline strings in components.
+- [x] Layout per `components.md` and the `tokens.md` layout rules: the map column stretches to the side column's height, plus the responsive breakpoints.
 - [ ] Components, each with every state listed in `components.md` (loading, empty, error, disabled, focus) and its keyboard behaviour:
   - [ ] Header
   - [ ] Field switcher
@@ -54,4 +54,5 @@ The grain field rendering (06), water balance computations (07), visual polish b
 
 ## Verified
 
-_(empty: terra-draw + MapLibre adapter versions and API, data-fetch library choice)_
+- 2026-12-15 — [TanStack Query useQuery](https://tanstack.com/query/latest/docs/framework/react/reference/functions/useQuery) accepts a `refetchInterval` callback receiving the query. Read `query.state.data` and return milliseconds or `false`. The dashboard polls pending and running jobs with exponential delays from one to thirty seconds. Done and failed jobs stop polling.
+- 2026-12-15 — [openapi-typescript CLI](https://openapi-ts.dev/cli) accepts a local schema and an output path via `-o`. Run `nice -n 15 pnpm --filter web gen:api` from the repository root after API changes. It imports FastAPI with uv, writes `apps/web/lib/openapi.json` and generates `apps/web/lib/schema.d.ts`. Both files belong in version control. Generation succeeded without a running server or database.

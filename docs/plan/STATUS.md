@@ -46,6 +46,9 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · Phase 04: tokens missing from tokens.css (type scale, radii, layout spacing, on-water white, segment sizes from the reference) live in the app's own @theme; Tailwind default colours, shadows, text sizes and radii are reset · docs/design/ is read-only · accepted
 - 2026-12-15 · Disabled buttons keep native behaviour with no visual change for now; revisit when a real disabled case appears (likely the alert button, phase 07) · design files are silent · accepted
 - 2026-12-15 · Web tests: Vitest + testing-library + jsdom, one worker, run in `make check` · phase 04 acceptance needs one test per primitive · accepted
+- 2026-12-15 · Phase 05 fetch layer: TanStack Query (@tanstack/react-query) · polling with back-off via refetchInterval, caching · accepted (user choice)
+- 2026-12-15 · Phase 05 API types: generated with openapi-typescript (dev dependency) from the FastAPI schema, thin hand-written fetch wrapper, no runtime client dependency · no `any`, no hand-kept duplicates · accepted
+- 2026-12-15 · Phase 05 routing: T1 foundation (one Codex worker), then T2 header/switcher/draw/map and T3 side-column components in parallel (disjoint surfaces), then T4 integration, states page, Playwright, design review · parallel independent units after a shared base · accepted
 
 ## Session log
 
