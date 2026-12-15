@@ -18,6 +18,7 @@ test("pills expose their name, skip disabled actions and activate from the keybo
   );
   const disabled = screen.getByRole("button", { name: "Fields" });
   expect(disabled.matches(":disabled")).toBe(true);
+  expect(disabled.classList.contains("disabled:opacity-disabled")).toBe(true);
   await user.click(disabled);
   expect(activate).not.toHaveBeenCalled();
   await user.tab();

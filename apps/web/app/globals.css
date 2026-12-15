@@ -62,6 +62,7 @@
   --spacing-segment: 34px;
   --spacing-segment-gap: 4px;
   --spacing-field-outline: 1px;
+  --opacity-disabled: 0.5;
   --scale-tick: 1.15;
   --duration-tick: 120ms;
   --ease-tick: ease;

@@ -44,13 +44,15 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · Phase 03 CSV parity exception: on 2025-04-13 C1 has an extra S2B scene that wins the dedupe tie-break, max diff 0.0109 (NDMI p90); the other 316 dates match within 1e-6 · expected from the collection switch · accepted
 - 2026-12-15 · STAC calls use (10 s, 35 s) timeouts with 3 attempts; Open-Meteo 10 s/60 s · a dead socket hung the first backfill · accepted
 - 2026-12-15 · Phase 04: tokens missing from tokens.css (type scale, radii, layout spacing, on-water white, segment sizes from the reference) live in the app's own @theme; Tailwind default colours, shadows, text sizes and radii are reset · docs/design/ is read-only · accepted
-- 2026-12-15 · Disabled buttons keep native behaviour with no visual change for now; revisit when a real disabled case appears (likely the alert button, phase 07) · design files are silent · accepted
+- 2026-12-15 · Disabled buttons keep native behaviour with no visual change for now; revisit when a real disabled case appears (likely the alert button, phase 07) · design files are silent · superseded 2026-12-15
+- 2026-12-15 · Disabled buttons get a visible state: 50% opacity through an app token `--opacity-disabled` (not in docs/design) · user asked to correct the identical enabled/disabled look · accepted
 - 2026-12-15 · Web tests: Vitest + testing-library + jsdom, one worker, run in `make check` · phase 04 acceptance needs one test per primitive · accepted
 - 2026-12-15 · Phase 05 fetch layer: TanStack Query (@tanstack/react-query) · polling with back-off via refetchInterval, caching · accepted (user choice)
 - 2026-12-15 · Phase 05 API types: generated with openapi-typescript (dev dependency) from the FastAPI schema, thin hand-written fetch wrapper, no runtime client dependency · no `any`, no hand-kept duplicates · accepted
 - 2026-12-15 · Phase 05 routing: T1 foundation (one Codex worker), then T2 header/switcher/draw/map and T3 side-column components in parallel (disjoint surfaces), then T4 integration, states page, Playwright, design review · parallel independent units after a shared base · accepted
 - 2026-12-15 · Phase 05 copy: the T1 strings outside copy.md (Fields, Select field, Field name, Cancel, Field map, fields/create errors, Date, Metric) are approved; any further UI text stays minimal (accessible names and unnamed errors only, a few plain words), no helper captions or tooltips the design doesn't show · user: let the design talk · accepted
 - 2026-12-15 · DateScrubber on narrow columns: plain horizontal scroll that starts at the selected date, no paging buttons · user choice, nothing the design doesn't show · accepted
+- 2026-12-15 · Page title "Surco" via Next metadata (copy.ts brand string) · WCAG page title; copy.md lists no title · accepted (user)
 
 ## Session log
 

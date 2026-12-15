@@ -20,7 +20,7 @@ export function PillButton({
     <button
       type="button"
       {...props}
-      className={`inline-flex min-h-target min-w-target items-center justify-center rounded-pill text-control ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-target min-w-target items-center justify-center rounded-pill text-control disabled:opacity-disabled ${variants[variant]} ${className}`}
     />
   );
 }

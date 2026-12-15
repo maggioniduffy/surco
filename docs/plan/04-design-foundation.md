@@ -50,7 +50,7 @@ Dashboard components, the map, charts, data fetching.
 ## Implementation notes
 
 - SeasonChart specifies pressed buttons. Left and Right wrap and select, Home and End select the first and last options, and only the pressed button is in the tab order. The reference uses 14px text, 34px segments, a 4px gap between segments and 3px track padding. A transparent pseudo-element extends each hit area to 44px.
-- The reference specifies a default cursor for disabled buttons and no additional disabled colour, hover or active treatment. Buttons use native disabled behaviour.
+- Disabled PillButton variants use the app token `--opacity-disabled` at 50% opacity and keep native disabled behaviour and the default cursor.
 - The shared import supplies the focus outline and offset. The app inherits line height where the design leaves it unspecified.
 
 ## Contrast
