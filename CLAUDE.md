@@ -45,7 +45,9 @@ The `/phase <n>` command does steps 1–2 and lists the tasks left.
 - Secrets live only in `.env` (git-ignored). Commit `.env.example` with placeholder values.
 - Flag anything that could cost money (paid tiers, egress, card-required signups, usage above free limits) and ask before doing it.
 - Before any UI work, read the design files the phase lists. Follow them exactly, and ask before deviating. Never edit `docs/design/`.
-- Design and review skills (UI UX Pro Max, frontend-design) are for review only (accessibility and polish) in phases 05, 06 and 09. They never change the design.
+- Design skills for UI phases (05, 06, 09): `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max`, `ui-ux-pro-max:design` (plus the UI UX Pro Max CLI). Use them to review and polish the build against the design; they never change `docs/design/`.
+- Cap RAM and CPU on the dev machine (7 GB RAM): use the capped services in `infra/docker/docker-compose.yml`, run one server process each, run checks sequentially, keep build/install parallelism low, prefix heavy commands with `nice -n 15`, and never run two builds at once.
+- At the end of each phase, save progress screenshots to `docs/progress/phase-NN/` and show them to the user.
 - Ask before any change to scope, cost or the stack.
 
 Architecture details and code belong in the phase files, not here.

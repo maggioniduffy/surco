@@ -1,11 +1,11 @@
 # Status
 
-**Current phase:** 01 setup (00 overview is reference material with no build tasks)
+**Current phase:** 02 pipeline v0 (in progress)
 
 ## Phases
 
 - [x] 00 overview: architecture, data model, API surface (`00-overview.md`)
-- [ ] 01 setup: monorepo, tooling, PostGIS, env, local checks, design tools (`01-setup.md`)
+- [x] 01 setup: monorepo, tooling, PostGIS, env, local checks, design tools (`01-setup.md`)
 - [ ] 02 pipeline v0: standalone script for one pivot field (`02-pipeline-v0.md`)
 - [ ] 03 backend: FastAPI, backfill, daily job, grid endpoint (`03-backend.md`)
 - [ ] 04 design foundation: tokens, font, primitives (`04-design-foundation.md`)
@@ -14,6 +14,7 @@
 - [ ] 07 water balance: ET0, Kc, ETc, stress, alerts (`07-water-balance.md`)
 - [ ] 08 deploy: $0 hosting, CronJob, monitoring (`08-deploy.md`)
 - [ ] 09 polish: a11y, performance, visual check, README (`09-polish.md`)
+- [ ] 10 accounts (post-v1): Supabase Auth sessions and accounts via the Vercel integration (file to be written when v1 ships)
 
 When a phase is done, tick it here, set **Current phase** to the next one, and add a session log line that names the acceptance evidence.
 
@@ -22,14 +23,22 @@ When a phase is done, tick it here, set **Current phase** to the next one, and a
 Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 
 - 2026-12-15 · The plan is split into one file per phase, and design files are referenced, never copied · keeps sessions small and keeps one source of truth · accepted
-- 2026-12-15 · STAC provider: Earth Search (`sentinel-2-c1-l2a`, no URL signing) is the default, with Planetary Computer as the fallback · simpler auth; confirm the collection and its offset handling in phase 02 · **pending user**
-- 2026-12-15 · Raster reads: start with plain rasterio windowed reads; adopt odc-stac only if multi-date stacking needs it · fewer dependencies for single-field windows · **pending user**
-- 2026-12-15 · Frontend host: Cloudflare Pages or Vercel Hobby (both non-commercial or free) · decide in phase 08 · **pending user**
-- 2026-12-15 · No user accounts in v1. Fields are public demo data, with a field cap to bound worker load · keeps cost and scope down · **pending user**
-- 2026-12-15 · Dryness alerts appear in the app only, with no email or push · email providers add cost or abuse risk · **pending user**
+- 2026-12-15 · STAC provider: Earth Search (no URL signing); confirm the collection ID and offset handling in phase 02 · simpler auth · accepted
+- 2026-12-15 · Raster reads: plain rasterio windowed reads; adopt odc-stac only if multi-date stacking needs it · fewer deps · accepted
+- 2026-12-15 · Frontend host: Vercel Hobby (non-commercial) · user choice · accepted
+- 2026-12-15 · No accounts in v1 (public demo + field cap). Later: sessions and accounts with Supabase Auth via the Vercel integration, as a post-v1 phase · keep v1 small; keep the data model ready for a future `owner_id` · accepted
+- 2026-12-15 · Dryness alerts in-app only for now · no email cost · accepted
+- 2026-12-15 · Backend host: Oracle Cloud + k3s may not be needed; evaluate $0 alternatives in phase 08 before committing · user remark · **pending user (phase 08)**
+- 2026-12-15 · Resource caps on the dev machine (12 cores, 7 GB RAM): capped containers, single-process servers, sequential checks, low build parallelism · user asked to cap RAM and CPU heat · accepted
+- 2026-12-15 · Progress screenshots per phase under `docs/progress/phase-NN/`, shown to the user at the end of each phase · user request · accepted
+- 2026-12-15 · Design skills for UI phases (05, 06, 09): `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max`, `ui-ux-pro-max:design`, used to review and polish within `docs/design/`, never to change it · user choice · accepted
+- 2026-12-15 · Implementation runs through Orca workers (Codex); the orchestrator plans, reviews diffs and integrates · user asked for /orchestration · accepted
+- 2026-12-15 · Tooling: Biome for web lint/format; plain SQL migrations in `infra/db/` applied by a transactional psycopg runner (`make migrate`); `make check` is the single local check · from phase 01 · accepted
+- 2026-12-15 · Next.js 16 runs with `--webpack` and `experimental.cpus: 1`; UI UX Pro Max `--stack nextjs` · resource caps, verified in 01-setup.md · accepted
 
 ## Session log
 
 Format: `YYYY-MM-DD · phase · what was done · next step`
 
 - 2026-12-15 · planning · Wrote CLAUDE.md, STATUS.md, `/phase` command and phase files 00–09 · start phase 01
+- 2026-12-15 · 01 setup · Codex worker ctx_bfbfe94a1b6b: PostGIS 3.5 healthy (768m/1 CPU), migration 001 applied, web placeholder and /health 200, `make check` green from a clean copy, screenshots in docs/progress/phase-01/ · start phase 02
