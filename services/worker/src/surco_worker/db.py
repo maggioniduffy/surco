@@ -76,6 +76,17 @@ class CapacityError(Exception):
     pass
 
 
+class FieldDeleted(LookupError):
+    pass
+
+
+def lock_field(db: Connection[dict[str, Any]], uid: UUID) -> None:
+    if not db.execute(
+        "SELECT id FROM fields WHERE id=%s FOR UPDATE", (uid,)
+    ).fetchone():
+        raise FieldDeleted("Field deleted")
+
+
 def fields(pool: Pool, uid: UUID | None = None) -> list[Farm]:
     with pool.connection() as db:
         rows = db.execute(
@@ -127,10 +138,7 @@ def observations(
 def save(pool: Pool, uid: UUID, row: Observation) -> None:
     with pool.connection() as db:
         # Serialize winner selection with deletion and grid publication.
-        if not db.execute(
-            "SELECT id FROM fields WHERE id=%s FOR UPDATE", (uid,)
-        ).fetchone():
-            raise LookupError("Field deleted")
+        lock_field(db, uid)
         old = db.execute(
             "SELECT scene_ids,n_pixels,processing_baseline FROM observations WHERE field_id=%s AND obs_date=%s",
             (uid, row.obs_date),
@@ -160,6 +168,7 @@ def save(pool: Pool, uid: UUID, row: Observation) -> None:
 
 def save_weather(pool: Pool, uid: UUID, rows: list[Weather]) -> None:
     with pool.connection() as db, db.cursor() as cur:
+        lock_field(db, uid)
         cur.executemany(
             """INSERT INTO weather_daily(field_id,day,et0_mm,precip_mm,tmin_c,tmax_c,source)
         VALUES (%(uid)s,%(day)s,%(et0_mm)s,%(precip_mm)s,%(tmin_c)s,%(tmax_c)s,%(source)s)

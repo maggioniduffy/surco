@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from pyproj import Transformer
 from rasterio.transform import from_bounds
 
-from .db import Farm, Pool
+from .db import Farm, FieldDeleted, Pool, lock_field
 from .pipeline import read
 from .pipeline.geometry import project
 from .pipeline.indices import difference, reflectance
@@ -75,7 +75,12 @@ def render(farm: Farm, row: Observation) -> bytes:
 
 
 def cached(
-    pool: Pool, raster: ThreadPoolExecutor, farm: Farm, row: Observation
+    pool: Pool,
+    raster: ThreadPoolExecutor,
+    farm: Farm,
+    row: Observation,
+    *,
+    stop_on_delete: bool = False,
 ) -> tuple[bytes, str]:
     key = (farm.id, row.obs_date, VERSION)
     with pool.connection() as db:
@@ -88,7 +93,12 @@ def cached(
     payload = raster.submit(render, farm, row).result()
     etag = '"' + sha256(payload).hexdigest() + '"'
     with pool.connection() as db:
-        db.execute("SELECT id FROM fields WHERE id=%s FOR UPDATE", (farm.id,))
+        try:
+            lock_field(db, farm.id)
+        except FieldDeleted:
+            if stop_on_delete:
+                raise
+            return payload, etag
         db.execute(
             """INSERT INTO grid_cache SELECT field_id,obs_date,%s,%s,%s FROM observations WHERE field_id=%s AND obs_date=%s AND scene_ids=%s AND processing_baseline=%s ON CONFLICT DO NOTHING""",
             (

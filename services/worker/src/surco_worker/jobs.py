@@ -10,6 +10,7 @@ import psycopg
 
 from .db import (
     Farm,
+    FieldDeleted,
     Pool,
     Settings,
     Weather,
@@ -96,7 +97,7 @@ def update(
             backfill_error=NULL,updated_at=now() WHERE id=%s""",
             (farm.id,),
         ).rowcount:
-            return False
+            return True
         return process(pool, raster, cfg, farm, daily)
 
 
@@ -127,6 +128,8 @@ def process(
             for row in observations(pool, farm.id, start)
             for scene in row.scene_ids
         }
+        if not seen and not fields(pool, farm.id):
+            return True
         for item in search(polygon.bounds, f"{start}/{today}"):
             if (item.id, item.properties["s2:processing_baseline"]) in seen:
                 continue
@@ -135,7 +138,9 @@ def process(
         if daily:
             for row in observations(pool, farm.id, start):
                 if row.usable:
-                    cached(pool, raster, farm, row)
+                    cached(pool, raster, farm, row, stop_on_delete=True)
+    except FieldDeleted:
+        return True
     except Exception as exc:  # noqa: BLE001 - isolate each field and persist failures.
         error = (
             str(exc)
