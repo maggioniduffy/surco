@@ -1,0 +1,165 @@
+import argparse
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
+from typing import Literal
+from zoneinfo import ZoneInfo
+
+import httpx
+import psycopg
+
+from .db import (
+    Farm,
+    Pool,
+    Settings,
+    Weather,
+    fields,
+    observations,
+    pool_for,
+    save,
+    save_weather,
+)
+from .pipeline.network import ProviderError, retry
+from .pipeline.read import observe
+from .pipeline.search import search
+
+VARIABLES = (
+    "et0_fao_evapotranspiration",
+    "precipitation_sum",
+    "temperature_2m_min",
+    "temperature_2m_max",
+)
+ZONE = "America/Argentina/Cordoba"
+
+
+def weather(
+    pool: Pool,
+    farm: Farm,
+    start: date,
+    end: date,
+    source: Literal["archive", "forecast"],
+) -> None:
+    if start > end:
+        return
+    centre = farm.polygon.centroid
+    host = "archive-api" if source == "archive" else "api"
+    response = retry(
+        f"Open-Meteo {source}",
+        lambda: httpx.get(
+            f"https://{host}.open-meteo.com/v1/{source}",
+            params={
+                "latitude": centre.y,
+                "longitude": centre.x,
+                "start_date": str(start),
+                "end_date": str(end),
+                "timezone": ZONE,
+                "daily": ",".join(VARIABLES),
+            },
+            timeout=httpx.Timeout(60, connect=10),
+        ).raise_for_status(),
+    )
+    daily = response.json()["daily"]
+    rows = [
+        Weather(
+            day=date.fromisoformat(day),
+            et0_mm=et,
+            precip_mm=rain,
+            tmin_c=lo,
+            tmax_c=hi,
+            source=source,
+        )
+        for day, et, rain, lo, hi in zip(
+            daily["time"], *(daily[k] for k in VARIABLES), strict=True
+        )
+        if et is not None and rain is not None
+    ]
+    save_weather(pool, farm.id, rows)
+
+
+def update(
+    pool: Pool,
+    raster: ThreadPoolExecutor,
+    cfg: Settings,
+    farm: Farm,
+    daily: bool = False,
+) -> bool:
+    # The dedicated connection releases its lock on exit, even after a crash.
+    # No pool connection or transaction is held across remote raster reads.
+    with psycopg.connect(cfg.database_url, autocommit=True) as lock:
+        acquired = lock.execute(
+            "SELECT pg_try_advisory_lock(hashtextextended(%s,0))", (str(farm.id),)
+        ).fetchone()
+        if not acquired or not acquired[0]:
+            return False
+        if not lock.execute(
+            """UPDATE fields SET backfill_status='running',
+            backfill_error=NULL,updated_at=now() WHERE id=%s""",
+            (farm.id,),
+        ).rowcount:
+            return False
+        return process(pool, raster, cfg, farm, daily)
+
+
+def process(
+    pool: Pool, raster: ThreadPoolExecutor, cfg: Settings, farm: Farm, daily: bool
+) -> bool:
+    from .grid import cached
+
+    error = None
+    try:
+        today = datetime.now(ZoneInfo(ZONE)).date()
+        start = date(today.year - int(today.month < 7) - cfg.previous_seasons, 7, 1)
+        recent = today - timedelta(days=10)
+        weather(pool, farm, recent, today, "forecast")
+        weather(
+            pool,
+            farm,
+            max(start, recent) if daily else start,
+            today - timedelta(days=1),
+            "archive",
+        )
+        previous = observations(pool, farm.id) if daily else []
+        if previous:
+            start = max(start, previous[-1].obs_date - timedelta(days=5))
+        polygon = farm.polygon
+        seen = {
+            (scene, row.processing_baseline)
+            for row in observations(pool, farm.id, start)
+            for scene in row.scene_ids
+        }
+        for item in search(polygon.bounds, f"{start}/{today}"):
+            if (item.id, item.properties["s2:processing_baseline"]) in seen:
+                continue
+            row = raster.submit(observe, item, [polygon]).result()[0]
+            save(pool, farm.id, row)
+        if daily:
+            for row in observations(pool, farm.id, start):
+                if row.usable:
+                    cached(pool, raster, farm, row)
+    except Exception as exc:  # noqa: BLE001 - isolate each field and persist failures.
+        error = (
+            str(exc)
+            if isinstance(exc, ProviderError)
+            else f"{type(exc).__name__} during update"
+        )
+        print(
+            json.dumps({"field": str(farm.id), "error": error}),
+            flush=True,
+        )
+    with pool.connection() as db:
+        db.execute(
+            "UPDATE fields SET backfill_status=%s,backfill_error=%s,updated_at=now() WHERE id=%s",
+            ("failed" if error else "done", error, farm.id),
+        )
+    return error is None
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Refresh Surco fields")
+    parser.add_argument("command", choices=["daily"])
+    parser.parse_args()
+    cfg = Settings()
+    with pool_for(cfg) as pool, ThreadPoolExecutor(max_workers=1) as raster:
+        results = [update(pool, raster, cfg, f, True) for f in fields(pool)]
+        if not all(results):
+            raise SystemExit(1)

@@ -1,13 +1,13 @@
 # Status
 
-**Current phase:** 03 backend (in progress)
+**Current phase:** 04 design foundation (not started; on hold until the user says go)
 
 ## Phases
 
 - [x] 00 overview: architecture, data model, API surface (`00-overview.md`)
 - [x] 01 setup: monorepo, tooling, PostGIS, env, local checks, design tools (`01-setup.md`)
 - [x] 02 pipeline v0: standalone script for one pivot field (`02-pipeline-v0.md`)
-- [ ] 03 backend: FastAPI, backfill, daily job, grid endpoint (`03-backend.md`)
+- [x] 03 backend: FastAPI, backfill, daily job, grid endpoint (`03-backend.md`)
 - [ ] 04 design foundation: tokens, font, primitives (`04-design-foundation.md`)
 - [ ] 05 frontend: field dashboard (`05-frontend.md`)
 - [ ] 06 grain field: NDVI grain map on MapLibre (`06-grain-field.md`)
@@ -38,6 +38,11 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · Commit each phase when it finishes, on branch `feat/surco-v1` (push and PRs stay with the user) · user request · accepted
 - 2026-12-15 · Reference field: center pivot at −63.9371783, −31.0755298 (tile 20JML, ~44 km NE of Córdoba) plus the adjacent dryland rectangle; polygons in 02-pipeline-v0.md Verified · confirmed in S2B_20JML_20251023_0_L2A · accepted
 - 2026-12-15 · Phase 03 moves to Earth Search `sentinel-2-c1-l2a` only, if it covers the backfill range, instead of the legacy collection with per-item substitution (the legacy `boa_offset_applied` flag is wrong for 16 early-2025 items) · one consistent offset rule · accepted (verify coverage in 03)
+- 2026-12-15 · Earth Search `sentinel-2-c1-l2a` only (563 items, 530 dates since 2023-07-01, tile 20JML); backfill = current season + 3 previous (July–June) · verified in 03 · accepted
+- 2026-12-15 · Grid cache in a Postgres table `grid_cache` keyed by (field, date, pipeline version), invalidated when the winning scene changes · shared by API and CLI, no extra volume · accepted
+- 2026-12-15 · /grid error codes (contract is silent): 404 missing field/acquisition, 409 unusable date, 422 bad date/polygon, 429 cap or rate limit · from 03 · accepted
+- 2026-12-15 · Phase 03 CSV parity exception: on 2025-04-13 C1 has an extra S2B scene that wins the dedupe tie-break, max diff 0.0109 (NDMI p90); the other 316 dates match within 1e-6 · expected from the collection switch · accepted
+- 2026-12-15 · STAC calls use (10 s, 35 s) timeouts with 3 attempts; Open-Meteo 10 s/60 s · a dead socket hung the first backfill · accepted
 
 ## Session log
 
@@ -46,3 +51,4 @@ Format: `YYYY-MM-DD · phase · what was done · next step`
 - 2026-12-15 · planning · Wrote CLAUDE.md, STATUS.md, `/phase` command and phase files 00–09 · start phase 01
 - 2026-12-15 · 01 setup · Codex worker ctx_bfbfe94a1b6b: PostGIS 3.5 healthy (768m/1 CPU), migration 001 applied, web placeholder and /health 200, `make check` green from a clean copy, screenshots in docs/progress/phase-01/ · commits b5cad90 (plan), 9930748 (setup; worker scaffold lands with phase 02) · start phase 02
 - 2026-12-15 · 02 pipeline v0 · Codex worker ctx_77769bb7d60e: 350 items → 317 unique dates (pivot 166 usable / 151 cloudy), irrigated pivot double-crops while the dryland has one summer crop (strongest contrast Aug–Nov), no step across the 2022 baseline, 8 unit tests RED→GREEN, `make check` green · start phase 03
+- 2026-12-15 · 03 backend · Codex worker ctx_fb173bfeefd7: pivot via POST /fields → done, 530 observations (271 usable) and 1,264 weather rows, unchanged after two daily runs; /grid 8.95 s cold vs 0.012 s cached; 27 tests and `make check` green; first backfill hung on a dead STAC socket, fixed with timeouts and retries · phase 04 on hold per user

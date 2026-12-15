@@ -26,4 +26,4 @@ migrate:
 	nice -n 15 uv run --project services/worker --locked --env-file .env python -m surco_worker.migrate
 
 api:
-	nice -n 15 uv run --project services/worker --locked --env-file .env uvicorn surco_worker.main:app --workers 1
+	nice -n 15 uv run --project services/worker --locked uvicorn surco_worker.main:app --workers 1

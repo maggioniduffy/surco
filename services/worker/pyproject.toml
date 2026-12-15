@@ -13,7 +13,11 @@ dependencies = [
     "psycopg[binary]",
     "httpx",
     "pydantic-settings",
+    "psycopg-pool>=3.3.4",
 ]
+
+[project.scripts]
+surco-worker = "surco_worker.jobs:main"
 
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
@@ -32,6 +36,7 @@ extend-select = ["I"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]
