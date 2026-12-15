@@ -140,34 +140,36 @@ export function SeasonChartView({
               </text>
             ))}
           </svg>
-          <table className="sr-only" aria-label={copy.seasonLabel(metric)}>
-            <thead>
-              <tr>
-                <th>{copy.date}</th>
-                <th>{copy.metrics[metric]}</th>
-                {bandPath && <th>{copy.usualRange}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => {
-                const range = days.get(p.day);
-                return (
-                  <tr key={p.date}>
-                    <th scope="row">{formatShortDate(p.date)}</th>
-                    <td>{p.value.toFixed(2)}</td>
-                    {bandPath && (
-                      <td>
-                        {range &&
-                          [range.low.toFixed(2), range.high.toFixed(2)].join(
-                            " – ",
-                          )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="sr-only">
+            <table aria-label={copy.seasonLabel(metric)}>
+              <thead>
+                <tr>
+                  <th>{copy.date}</th>
+                  <th>{copy.metrics[metric]}</th>
+                  {bandPath && <th>{copy.usualRange}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {points.map((p) => {
+                  const range = days.get(p.day);
+                  return (
+                    <tr key={p.date}>
+                      <th scope="row">{formatShortDate(p.date)}</th>
+                      <td>{p.value.toFixed(2)}</td>
+                      {bandPath && (
+                        <td>
+                          {range &&
+                            [range.low.toFixed(2), range.high.toFixed(2)].join(
+                              " – ",
+                            )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <figcaption className="flex flex-wrap gap-switcher text-caption text-muted">
             <span className="inline-flex items-center gap-[calc(var(--spacing-inner)/2)]">
               <svg width="18" height="10" aria-hidden="true">
