@@ -14,9 +14,12 @@
     "@tanstack/react-query": "^5.108.7",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
+    "maplibre-gl": "^6.22.0",
     "next": "16.5.1",
     "react": "^19",
     "react-dom": "^19",
+    "terra-draw": "^1.40.0",
+    "terra-draw-maplibre-gl-adapter": "^1.5.0",
     "zustand": "^5"
   },
   "devDependencies": {
