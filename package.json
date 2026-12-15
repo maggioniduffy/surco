@@ -1,0 +1,10 @@
+{
+  "name": "surco",
+  "private": true,
+  "packageManager": "pnpm@11.7.0",
+  "scripts": {
+    "lint": "pnpm --filter web lint",
+    "typecheck": "pnpm --filter web typecheck",
+    "format": "pnpm --filter web format"
+  }
+}
