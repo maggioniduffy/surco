@@ -38,6 +38,8 @@ function Dashboard() {
             <FieldMap fieldId={fieldId} />
           </div>
           <DateScrubber fieldId={fieldId} />
+          {/* Side by side, the footer sits under the scrubber so it takes no row of its own. */}
+          <Footer className="hidden split:block" />
         </div>
         <div className="flex min-w-0 max-w-side flex-(--flex-side) flex-col gap-block">
           <StatusHeadline fieldId={fieldId} />
@@ -47,7 +49,7 @@ function Dashboard() {
           <Actions fieldId={fieldId} />
         </div>
       </main>
-      <Footer />
+      <Footer className="split:hidden" />
     </div>
   );
 }

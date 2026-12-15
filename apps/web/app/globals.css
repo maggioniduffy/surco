@@ -43,6 +43,8 @@
   --radius-tick: 4px;
   --radius-bar: 3px;
   --breakpoint-sm: 640px;
+  /* Map min + column gap + side min + page padding: the columns sit side by side. */
+  --breakpoint-split: 1084px;
   --container-page: 1360px;
   --container-side: 500px;
   --container-body: 44ch;
