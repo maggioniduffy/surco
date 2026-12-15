@@ -16,6 +16,7 @@ check:
 	nice -n 15 uv sync --project services/worker --locked
 	nice -n 15 pnpm lint
 	nice -n 15 pnpm typecheck
+	nice -n 15 pnpm --filter web test
 	nice -n 15 pnpm --filter web build
 	cd services/worker && nice -n 15 uv run --no-sync ruff check
 	cd services/worker && nice -n 15 uv run --no-sync ruff format --check

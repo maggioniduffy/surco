@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 04 design foundation (not started; on hold until the user says go)
+**Current phase:** 05 frontend (not started)
 
 ## Phases
 
@@ -8,7 +8,7 @@
 - [x] 01 setup: monorepo, tooling, PostGIS, env, local checks, design tools (`01-setup.md`)
 - [x] 02 pipeline v0: standalone script for one pivot field (`02-pipeline-v0.md`)
 - [x] 03 backend: FastAPI, backfill, daily job, grid endpoint (`03-backend.md`)
-- [ ] 04 design foundation: tokens, font, primitives (`04-design-foundation.md`)
+- [x] 04 design foundation: tokens, font, primitives (`04-design-foundation.md`)
 - [ ] 05 frontend: field dashboard (`05-frontend.md`)
 - [ ] 06 grain field: NDVI grain map on MapLibre (`06-grain-field.md`)
 - [ ] 07 water balance: ET0, Kc, ETc, stress, alerts (`07-water-balance.md`)
@@ -43,6 +43,9 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · /grid error codes (contract is silent): 404 missing field/acquisition, 409 unusable date, 422 bad date/polygon, 429 cap or rate limit · from 03 · accepted
 - 2026-12-15 · Phase 03 CSV parity exception: on 2025-04-13 C1 has an extra S2B scene that wins the dedupe tie-break, max diff 0.0109 (NDMI p90); the other 316 dates match within 1e-6 · expected from the collection switch · accepted
 - 2026-12-15 · STAC calls use (10 s, 35 s) timeouts with 3 attempts; Open-Meteo 10 s/60 s · a dead socket hung the first backfill · accepted
+- 2026-12-15 · Phase 04: tokens missing from tokens.css (type scale, radii, layout spacing, on-water white, segment sizes from the reference) live in the app's own @theme; Tailwind default colours, shadows, text sizes and radii are reset · docs/design/ is read-only · accepted
+- 2026-12-15 · Disabled buttons keep native behaviour with no visual change for now; revisit when a real disabled case appears (likely the alert button, phase 07) · design files are silent · accepted
+- 2026-12-15 · Web tests: Vitest + testing-library + jsdom, one worker, run in `make check` · phase 04 acceptance needs one test per primitive · accepted
 
 ## Session log
 
@@ -52,3 +55,4 @@ Format: `YYYY-MM-DD · phase · what was done · next step`
 - 2026-12-15 · 01 setup · Codex worker ctx_bfbfe94a1b6b: PostGIS 3.5 healthy (768m/1 CPU), migration 001 applied, web placeholder and /health 200, `make check` green from a clean copy, screenshots in docs/progress/phase-01/ · commits b5cad90 (plan), 9930748 (setup; worker scaffold lands with phase 02) · start phase 02
 - 2026-12-15 · 02 pipeline v0 · Codex worker ctx_77769bb7d60e: 350 items → 317 unique dates (pivot 166 usable / 151 cloudy), irrigated pivot double-crops while the dryland has one summer crop (strongest contrast Aug–Nov), no step across the 2022 baseline, 8 unit tests RED→GREEN, `make check` green · start phase 03
 - 2026-12-15 · 03 backend · Codex worker ctx_fb173bfeefd7: pivot via POST /fields → done, 530 observations (271 usable) and 1,264 weather rows, unchanged after two daily runs; /grid 8.95 s cold vs 0.012 s cached; 27 tests and `make check` green; first backfill hung on a dead STAC socket, fixed with timeouts and retries · phase 04 on hold per user
+- 2026-12-15 · 04 design foundation · Codex worker ctx_7d7bb789803c (+ follow-up ctx_178406fd12b9 for the 4px segment gap): tokens.css imported directly, app @theme extensions, Instrument Sans via next/font, PillButton and SegmentedControl with 2 tests RED→GREEN, /_primitives 200 dev / 404 prod, 11/11 contrast pairs pass AA (min 4.56:1), no raw hex/px outside @theme, `make check` green, screenshots in docs/progress/phase-04/ · start phase 05
