@@ -1,0 +1,27 @@
+{
+  "name": "web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1",
+    "build": "NODE_OPTIONS=--max-old-space-size=1536 RAYON_NUM_THREADS=1 next build --webpack",
+    "lint": "biome check app next.config.ts *.mjs *.json",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "biome format --write app next.config.ts *.mjs *.json"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "^19",
+    "react-dom": "^19",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "postcss": "^8",
+    "tailwindcss": "^4",
+    "typescript": "^5.9"
+  }
+}

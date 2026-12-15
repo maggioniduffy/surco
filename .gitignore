@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.venv/
+.env
+.env.*
+!.env.example
+/data/
+*.tif
+*.tiff
+*.tsbuildinfo
+next-env.d.ts
+__pycache__/
+*.py[cod]
+.*_cache/
+.cache/
+coverage/
+*.log
