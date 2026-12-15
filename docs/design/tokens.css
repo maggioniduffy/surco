@@ -1,0 +1,43 @@
+/* Surco design tokens: Tailwind v4. Import after `@import "tailwindcss";` */
+
+@theme {
+  --color-ground: #EEF1EC;
+  --color-map: #E3E8E1;
+  --color-surface: #F8FAF7;
+  --color-line: #C9D1C6;
+  --color-band: #D3DBD0;
+  --color-ink: #1E2B22;
+  --color-ink-2: #33443A;
+  --color-muted: #4D5E51;
+  --color-water: #1F6F8B;
+  --color-dry-text: #7A4E0E;
+  --color-tick-idle: #8FA39A;
+  --color-tick-cloud: #A9B5AC;
+
+  --color-ndvi-0: #B7791F;
+  --color-ndvi-1: #C7A43C;
+  --color-ndvi-2: #8FA33B;
+  --color-ndvi-3: #2E6B3F;
+  --color-ndvi-4: #1C4A2B;
+
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+
+  --text-headline: 40px;
+  --text-headline--line-height: 1.08;
+  --text-metric: 32px;
+  --text-body: 17px;
+  --text-body--line-height: 1.5;
+
+  --radius-map: 28px;
+}
+
+@layer base {
+  html { background: var(--color-ground); color: var(--color-ink); }
+  body { font-family: var(--font-sans); }
+  :focus-visible { outline: 2px solid var(--color-water); outline-offset: 3px; }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+.ndvi-legend {
+  background: linear-gradient(90deg, var(--color-ndvi-0), var(--color-ndvi-1), var(--color-ndvi-2), var(--color-ndvi-3), var(--color-ndvi-4));
+}

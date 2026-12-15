@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surco field dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF1EC}
+a{color:#1E2B22;text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid #1F6F8B;outline-offset:3px}
+.tick:not(:disabled):hover{transform:scaleY(1.15)}
+.tick{transition:transform .12s ease}
+@media (prefers-reduced-motion: reduce){.tick{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 1260px; font-family: 'Instrument Sans', system-ui, sans-serif; background: #EEF1EC; color: #1E2B22">
+
+  <header style="max-width: 1360px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+    <a href="#" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12.5" stroke="#2E6B3F" stroke-width="1.5"></circle><path d="M14 14L22.5 5.5" stroke="#2E6B3F" stroke-width="1.5" stroke-linecap="round"></path><circle cx="14" cy="14" r="2" fill="#2E6B3F"></circle></svg>
+      <span style="font-weight: 650; font-size: 19px; letter-spacing: -0.02em">Surco</span>
+    </a>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #C9D1C6; background: #F8FAF7; color: #1E2B22; font-size: 15px; display: inline-flex; align-items: center; gap: 8px">North pivot<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #1E2B22; color: #F8FAF7; font-size: 15px; font-weight: 550">Add field</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1360px; margin: 0 auto; padding: 8px 32px 32px; display: flex; flex-wrap: wrap; gap: 40px; align-items: stretch">
+
+    <section aria-label="Field map" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div onMouseMove="{{onMove}}" onMouseLeave="{{onLeave}}" style="position: relative; flex: 1 1 auto; min-height: 560px; border-radius: 28px; background: #E3E8E1; overflow: hidden">
+        <canvas ref="{{setCv}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block"></canvas>
+        <div style="position: absolute; left: 24px; top: 22px; display: flex; flex-direction: column; gap: 2px; pointer-events: none">
+          <span style="font-size: 15px; font-weight: 600">North pivot</span>
+          <span class="num" style="font-size: 14px; color: #4D5E51">52 ha, corn, planted mid-September</span>
+        </div>
+        <div style="position: absolute; left: 24px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; pointer-events: none">
+          <div aria-hidden="true" style="width: 200px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #B7791F, #C7A43C, #8FA33B, #2E6B3F, #1C4A2B)"></div>
+          <div class="num" style="width: 200px; display: flex; justify-content: space-between; font-size: 13px; color: #4D5E51"><span>Bare or dry</span><span>Dense, green</span></div>
+          <span style="font-size: 13px; color: #4D5E51">Missing grain is cloud or shadow</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+          <span class="num" style="font-size: 17px; font-weight: 600">{{selLabel}}</span>
+          <span class="num" style="font-size: 14px; color: #4D5E51">{{selClear}}</span>
+        </div>
+        <div role="group" aria-label="Satellite images this season" style="display: flex; align-items: flex-end; gap: 4px; height: 52px">
+          <sc-for list="{{ticks}}" as="t" hint-placeholder-count="21">
+            <button type="button" class="tick" onClick="{{t.pick}}" disabled="{{t.off}}" aria-label="{{t.label}}" aria-pressed="{{t.on}}" style="flex: 1 1 0; min-width: 8px; height: {{t.h}}; padding: 0; border-radius: 4px; border: 1.5px solid {{t.bd}}; background: {{t.bg}}; transform-origin: bottom"></button>
+          </sc-for>
+        </div>
+        <div aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 13px; color: #4D5E51"><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+      </div>
+    </section>
+
+    <aside aria-label="Field status" style="flex: 1 1 420px; min-width: 0; max-width: 500px; display: flex; flex-direction: column; gap: 32px; padding-top: 8px">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h1 style="margin: 0; font-size: 40px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; font-stretch: 88%; color: {{headColor}}">{{headline}}</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #33443A; max-width: 44ch">{{detail}}</p>
+      </div>
+
+      <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 24px">
+        <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 14px; color: #4D5E51">Vegetation (NDVI)</dt><dd class="num" style="margin: 0; font-size: 32px; font-weight: 550; letter-spacing: -0.02em">{{ndvi}}</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 14px; color: #4D5E51">Canopy moisture (NDMI)</dt><dd class="num" style="margin: 0; font-size: 32px; font-weight: 550; letter-spacing: -0.02em">{{ndmi}}</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 14px; color: #4D5E51">Water need per day</dt><dd class="num" style="margin: 0; font-size: 32px; font-weight: 550; letter-spacing: -0.02em; color: #1F6F8B">{{need}} <span style="font-size: 16px; font-weight: 450; color: #4D5E51">mm, {{needM3}} m³/ha</span></dd></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 14px; color: #4D5E51">Rain, last 7 days</dt><dd class="num" style="margin: 0; font-size: 32px; font-weight: 550; letter-spacing: -0.02em">{{rain}} <span style="font-size: 16px; font-weight: 450; color: #4D5E51">mm</span></dd></div>
+      </dl>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600">This season against the last four</h2>
+          <div role="group" aria-label="Index" style="display: flex; gap: 4px; padding: 3px; border-radius: 20px; background: #E3E8E1">
+            <button type="button" onClick="{{showNdvi}}" aria-pressed="{{isNdvi}}" style="min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; font-size: 14px; background: {{ndviBg}}; color: #1E2B22">Vegetation</button>
+            <button type="button" onClick="{{showNdmi}}" aria-pressed="{{isNdmi}}" style="min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; font-size: 14px; background: {{ndmiBg}}; color: #1E2B22">Moisture</button>
+          </div>
+        </div>
+        <svg viewBox="0 0 440 190" role="img" aria-label="{{chartLabel}}" style="width: 100%; height: auto; display: block; overflow: visible">
+          <path d="{{band}}" fill="#D3DBD0"></path>
+          <path d="{{line}}" fill="none" stroke="#1E2B22" stroke-width="2" stroke-linejoin="round"></path>
+          <line x1="{{selX}}" x2="{{selX}}" y1="0" y2="170" stroke="#1F6F8B" stroke-width="1.5"></line>
+          <sc-for list="{{dots}}" as="d" hint-placeholder-count="17">
+            <circle cx="{{d.x}}" cy="{{d.y}}" r="{{d.r}}" fill="{{d.f}}" stroke="#1E2B22" stroke-width="1.5"></circle>
+          </sc-for>
+          <text x="0" y="186" font-size="12" fill="#4D5E51">Sep</text><text x="132" y="186" font-size="12" fill="#4D5E51">Oct</text><text x="264" y="186" font-size="12" fill="#4D5E51">Nov</text><text x="396" y="186" font-size="12" fill="#4D5E51">Dec</text>
+        </svg>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #4D5E51">
+          <span style="display: inline-flex; align-items: center; gap: 6px"><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#1E2B22" stroke-width="2"></line></svg>This season</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><svg width="18" height="10" aria-hidden="true"><rect width="18" height="10" rx="2" fill="#D3DBD0"></rect></svg>Usual range, last four seasons</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 600">Weekly water need and rain</h2>
+        <svg viewBox="0 0 440 130" role="img" aria-label="Weekly crop water need compared with rain over the last eight weeks" style="width: 100%; height: auto; display: block">
+          <sc-for list="{{weeks}}" as="w" hint-placeholder-count="8">
+            <rect x="{{w.x}}" y="{{w.ny}}" width="20" height="{{w.nh}}" rx="3" fill="#1F6F8B"></rect>
+            <rect x="{{w.x2}}" y="{{w.ry}}" width="20" height="{{w.rh}}" rx="3" fill="none" stroke="#1F6F8B" stroke-width="1.5"></rect>
+          </sc-for>
+          <line x1="0" x2="440" y1="110.5" y2="110.5" stroke="#C9D1C6"></line>
+          <text x="0" y="127" font-size="12" fill="#4D5E51">Oct 23</text><text x="440" y="127" font-size="12" fill="#4D5E51" text-anchor="end">Dec 11</text>
+        </svg>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #4D5E51">
+          <span style="display: inline-flex; align-items: center; gap: 6px"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" fill="#1F6F8B"></rect></svg>Crop need</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><svg width="12" height="12" aria-hidden="true"><rect x="0.75" y="0.75" width="10.5" height="10.5" rx="2" fill="none" stroke="#1F6F8B" stroke-width="1.5"></rect></svg>Rain</span>
+          <span class="num">Shortfall since Oct 23: {{gap}} mm</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #1F6F8B; color: #FFFFFF; font-size: 15px; font-weight: 550">Set a dryness alert</button>
+        <button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9D1C6; background: transparent; color: #1E2B22; font-size: 15px">Download CSV</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer style="max-width: 1360px; margin: 0 auto; padding: 8px 32px 32px; font-size: 13px; line-height: 1.5; color: #4D5E51">Sample data for layout. Estimates from Sentinel-2 L2A and Open-Meteo. Canopy moisture (NDMI) describes the leaves, not the water in the soil.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 20, metric: 'ndmi' };
+    var self = this; this.raf = 0; this.m = null;
+    this.series = this.makeSeries();
+    this.setCv = function (el) { self.cv = el; };
+    this.onMove = function (e) { if (!self.cv) return; var r = self.cv.getBoundingClientRect(); self.m = { x: e.clientX - r.left, y: e.clientY - r.top }; self.kick(); };
+    this.onLeave = function () { self.m = null; self.kick(); };
+  }
+  makeSeries() {
+    var out = [], cloudy = { 3: 1, 7: 1, 12: 1, 16: 1 }, rain = [0, 8, 0, 2, 14, 0, 0, 5, 22, 3, 0, 9, 0, 1, 18, 4, 0, 2, 0, 3, 3];
+    var mon = ['Sep', 'Oct', 'Nov', 'Dec'], start = [0, 30, 61, 91];
+    function sig(d, c, s) { return 1 / (1 + Math.exp(-(d - c) / s)); }
+    for (var k = 0; k <= 20; k++) {
+      var d = k * 5, ndvi = 0.18 + 0.6 * sig(d, 62, 9) - (k === 20 ? 0.03 : k === 19 ? 0.01 : 0);
+      var stress = Math.max(0, (d - 80) / 20);
+      var ndmi = -0.08 + 0.42 * sig(d, 60, 9) - stress * 0.18;
+      var pNdvi = 0.18 + 0.63 * sig(d, 60, 9), pNdmi = -0.06 + 0.42 * sig(d, 58, 9);
+      var et0 = 4 + 2.2 * d / 100, kc = Math.min(1.2, Math.max(0.15, 1.46 * ndvi - 0.17));
+      var mi = d >= 91 ? 3 : d >= 61 ? 2 : d >= 30 ? 1 : 0, day = 2 + d - start[mi];
+      if (mi > 0) day = d - start[mi] + 2 - (mi === 1 ? 0 : 0);
+      var dd = new Date(Date.UTC(2026, 8, 2 + d));
+      out.push({ k: k, d: d, ndvi: ndvi, ndmi: ndmi, pNdvi: pNdvi, pNdmi: pNdmi, stress: stress, clear: !cloudy[k],
+        valid: cloudy[k] ? 30 + (k * 7) % 25 : 88 + (k * 13) % 12, need: kc * et0, rain: rain[k],
+        label: mon[dd.getUTCMonth() - 8] + ' ' + dd.getUTCDate() });
+    }
+    return out;
+  }
+  componentDidMount() {
+    var self = this; this.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.build();
+    if (window.ResizeObserver && this.cv) { this.ro = new ResizeObserver(function () { self.build(); }); this.ro.observe(this.cv); }
+  }
+  componentDidUpdate(pp, ps) { if (ps && ps.sel !== this.state.sel) { this.paint(); this.jiggle(); this.draw(); } }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); }
+  build() {
+    var c = this.cv; if (!c) return; var w = c.offsetWidth, h = c.offsetHeight; if (!w || !h) return;
+    var dpr = window.devicePixelRatio || 1; c.width = w * dpr; c.height = h * dpr; this.w = w; this.h = h; this.dpr = dpr;
+    var cx = w * 0.52, cy = h * 0.5, r = Math.min(w * 0.36, h * 0.38); this.geo = { cx: cx, cy: cy, r: r };
+    var P = []; var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    function gauss() { return (rnd() + rnd() + rnd() - 1.5) / 1.5; }
+    for (var y = cy - r; y <= cy + r; y += 5) for (var x = cx - r; x <= cx + r; x += 5) {
+      var u = (x - cx) / r, v = (y - cy) / r, rr = Math.sqrt(u * u + v * v); if (rr > 1) continue;
+      P.push([x + (rnd() - 0.5) * 1.2, y + (rnd() - 0.5) * 1.2, 0, u, v, Math.sin(u * 7.1) * Math.cos(v * 5.3) * 0.6 + (rnd() - 0.5) * 0.8, 2.4]);
+    }
+    var pw = w / 4, ph = h / 3;
+    for (var y2 = 3; y2 < h; y2 += 7) for (var x2 = 3; x2 < w; x2 += 7) {
+      var dx = x2 - cx, dy = y2 - cy; if (Math.sqrt(dx * dx + dy * dy) < r + 22) continue;
+      if (x2 % pw < 10 || y2 % ph < 10 || rnd() > 0.42) continue;
+      var plot = (Math.floor(x2 / pw) * 3 + Math.floor(y2 / ph)) % 4;
+      P.push([x2, y2, 1, plot, 0, 0, 1.6]);
+    }
+    for (var i = 0; i < 1600; i++) {
+      var a = rnd() * Math.PI * 2, k = 1.09 + Math.abs(gauss()) * 0.09;
+      P.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k, 2, 0, 0, 0, 1.4]);
+    }
+    var n = P.length; this.n = n;
+    this.hx = new Float32Array(n); this.hy = new Float32Array(n); this.x = new Float32Array(n); this.y = new Float32Array(n);
+    this.vx = new Float32Array(n); this.vy = new Float32Array(n); this.kind = new Uint8Array(n); this.u = new Float32Array(n);
+    this.v = new Float32Array(n); this.nz = new Float32Array(n); this.sz = new Float32Array(n); this.col = new Uint8Array(n);
+    for (var j = 0; j < n; j++) { var p = P[j]; this.hx[j] = this.x[j] = p[0]; this.hy[j] = this.y[j] = p[1]; this.kind[j] = p[2]; this.u[j] = p[3]; this.v[j] = p[4]; this.nz[j] = p[5]; this.sz[j] = p[6]; }
+    this.pal = this.makePalette(); this.paint(); this.draw();
+  }
+  makePalette() {
+    var stops = [[183, 121, 31], [199, 164, 60], [143, 163, 59], [46, 107, 63], [28, 74, 43]], out = [];
+    for (var i = 0; i < 12; i++) { var t = i / 11 * 4, a = Math.min(3, Math.floor(t)), f = t - a, s = stops[a], e = stops[a + 1];
+      out.push('rgb(' + Math.round(s[0] + (e[0] - s[0]) * f) + ',' + Math.round(s[1] + (e[1] - s[1]) * f) + ',' + Math.round(s[2] + (e[2] - s[2]) * f) + ')'); }
+    return out.concat(['rgba(150,163,138,.55)', 'rgba(176,170,136,.5)', 'rgba(124,146,118,.5)', 'rgba(164,176,150,.55)', 'rgba(30,43,34,.26)']);
+  }
+  paint() {
+    if (!this.n) return; var o = this.series[this.state.sel], miss = (100 - o.valid) / 100;
+    var bu = Math.cos(o.k * 2.3) * 0.5, bv = Math.sin(o.k * 1.7) * 0.5, br = Math.sqrt(miss) * 0.9;
+    var groups = []; for (var g = 0; g < 17; g++) groups.push([]);
+    for (var i = 0; i < this.n; i++) {
+      var kd = this.kind[i], c;
+      if (kd === 1) c = 12 + this.u[i]; else if (kd === 2) c = 16; else {
+        var u = this.u[i], v = this.v[i], rr = Math.sqrt(u * u + v * v);
+        var cu = u - bu, cv = v - bv; if (miss > 0.03 && Math.sqrt(cu * cu + cv * cv) + this.nz[i] * 0.12 < br) { this.col[i] = 255; continue; }
+        var a = Math.atan2(v, u), sector = (a > -1.45 && a < -0.15) ? 1 : (a > -1.75 && a < 0.15 ? 0.5 : 0);
+        var nd = o.ndvi + this.nz[i] * 0.05 - (rr > 0.93 ? 0.07 : 0) - sector * o.stress * 0.26;
+        c = Math.max(0, Math.min(11, Math.round((nd - 0.12) / 0.74 * 11)));
+      }
+      this.col[i] = c; groups[c].push(i);
+    }
+    this.groups = groups;
+  }
+  draw() {
+    var cv = this.cv, G = this.groups; if (!cv || !G) return; var g = cv.getContext('2d');
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
+    for (var k = 0; k < G.length; k++) { var L = G[k]; if (!L.length) continue; g.fillStyle = this.pal[k];
+      for (var i = 0; i < L.length; i++) { var q = L[i], s = this.sz[q]; g.fillRect(this.x[q], this.y[q], s, s); } }
+    var o = this.geo; g.strokeStyle = 'rgba(30,43,34,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(o.cx, o.cy, o.r + 4, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#1E2B22'; g.beginPath(); g.arc(o.cx, o.cy, 3, 0, Math.PI * 2); g.fill();
+  }
+  jiggle() { if (this.reduce || !this.n) return; for (var i = 0; i < this.n; i++) if (this.kind[i] === 0) { this.vx[i] += (Math.random() - 0.5) * 2.2; this.vy[i] += (Math.random() - 0.5) * 2.2; } this.kick(); }
+  kick() { if (this.reduce || this.raf) return; var self = this; var tick = function () { var moving = self.step(); self.draw(); self.raf = moving ? requestAnimationFrame(tick) : 0; }; this.raf = requestAnimationFrame(tick); }
+  step() {
+    var m = this.m, R = 170, Gf = 1.5, K = 0.035, moving = false;
+    for (var i = 0; i < this.n; i++) {
+      var ax = (this.hx[i] - this.x[i]) * K, ay = (this.hy[i] - this.y[i]) * K;
+      if (m) { var dx = m.x - this.x[i], dy = m.y - this.y[i], d = Math.sqrt(dx * dx + dy * dy);
+        if (d < R && d > 0.5) { var f = Gf * (1 - d / R) * (d < 26 ? -1 : 1); ax += dx / d * f; ay += dy / d * f; } }
+      this.vx[i] = (this.vx[i] + ax) * 0.86; this.vy[i] = (this.vy[i] + ay) * 0.86; this.x[i] += this.vx[i]; this.y[i] += this.vy[i];
+      if (!moving && (Math.abs(this.vx[i]) > 0.02 || Math.abs(this.vy[i]) > 0.02)) moving = true;
+    }
+    return moving;
+  }
+  renderVals() {
+    var self = this, S = this.series, sel = this.state.sel, o = S[sel], metric = this.state.metric;
+    var ticks = S.map(function (s) { var on = s.k === sel;
+      return { pick: function () { self.setState({ sel: s.k }); }, off: !s.clear, on: on, h: s.clear ? (on ? '52px' : '36px') : '20px',
+        bg: !s.clear ? 'transparent' : on ? '#1F6F8B' : '#8FA39A', bd: !s.clear ? '#A9B5AC' : on ? '#1F6F8B' : '#8FA39A',
+        label: s.label + (s.clear ? ', ' + s.valid + '% clear' : ', too cloudy to use') }; });
+    var sd = 0.12, z = (o.ndmi - o.pNdmi) / sd, head, detail, hc;
+    if (z <= -1) { head = 'Drier than usual for this time of year'; hc = '#7A4E0E'; }
+    else if (z <= -0.5) { head = 'Slightly drier than usual'; hc = '#7A4E0E'; }
+    else { head = 'Within the usual range'; hc = '#1E2B22'; }
+    detail = z <= -0.5 ? 'Canopy moisture is ' + Math.abs(z).toFixed(1) + ' standard deviations below the same week in the last four seasons.' + (o.stress > 0.2 ? ' The north-east sector is driest.' : '')
+      : 'Canopy moisture is close to the same week in the last four seasons.';
+    var X = function (d) { return d * 4.4; }, lo = metric === 'ndvi' ? 0.1 : -0.15, hi = metric === 'ndvi' ? 0.9 : 0.55;
+    var Y = function (val) { return 170 - (val - lo) / (hi - lo) * 160; };
+    var key = metric === 'ndvi' ? 'ndvi' : 'ndmi', pkey = metric === 'ndvi' ? 'pNdvi' : 'pNdmi', bw = metric === 'ndvi' ? 0.05 : sd;
+    var top = '', bot = '';
+    S.forEach(function (s, i) { top += (i ? 'L' : 'M') + X(s.d).toFixed(1) + ' ' + Y(s[pkey] + bw).toFixed(1); });
+    for (var i = S.length - 1; i >= 0; i--) bot += 'L' + X(S[i].d).toFixed(1) + ' ' + Y(S[i][pkey] - bw).toFixed(1);
+    var clearS = S.filter(function (s) { return s.clear; }), line = '';
+    clearS.forEach(function (s, i) { line += (i ? 'L' : 'M') + X(s.d).toFixed(1) + ' ' + Y(s[key]).toFixed(1); });
+    var dots = clearS.map(function (s) { var on = s.k === sel; return { x: X(s.d).toFixed(1), y: Y(s[key]).toFixed(1), r: on ? 5.5 : 3, f: on ? '#1F6F8B' : '#EEF1EC' }; });
+    var wr = [11, 4, 26, 9, 2, 21, 4, 6], weeks = [], gap = 0;
+    for (var w = 0; w < 8; w++) { var d = 51 + w * 7, idx = Math.min(20, Math.round(d / 5)), need = S[idx].need * 7, rn = wr[w];
+      gap += Math.max(0, need - rn); var x = 8 + w * 54;
+      weeks.push({ x: x, x2: x + 22, ny: 110 - need * 2.2, nh: need * 2.2, ry: 110 - Math.max(rn * 2.2, 1.5), rh: Math.max(rn * 2.2, 1.5) }); }
+    var r7 = 0; for (var j = Math.max(0, sel - 1); j <= sel; j++) r7 += S[j].rain;
+    return {
+      setCv: this.setCv, onMove: this.onMove, onLeave: this.onLeave, ticks: ticks,
+      selLabel: o.label + ', 2026', selClear: o.valid + '% of the field clear', headline: head, headColor: hc, detail: detail,
+      ndvi: o.ndvi.toFixed(2), ndmi: o.ndmi.toFixed(2), need: o.need.toFixed(1), needM3: Math.round(o.need * 10), rain: r7,
+      band: top + bot + 'Z', line: line, dots: dots, selX: X(o.d).toFixed(1),
+      chartLabel: (metric === 'ndvi' ? 'Vegetation' : 'Canopy moisture') + ' this season compared with the usual range of the last four seasons',
+      isNdvi: metric === 'ndvi', isNdmi: metric === 'ndmi', ndviBg: metric === 'ndvi' ? '#F8FAF7' : 'transparent', ndmiBg: metric === 'ndmi' ? '#F8FAF7' : 'transparent',
+      showNdvi: function () { self.setState({ metric: 'ndvi' }); }, showNdmi: function () { self.setState({ metric: 'ndmi' }); },
+      weeks: weeks, gap: Math.round(gap)
+    };
+  }
+}
+</script>
+</body>
+</html>
