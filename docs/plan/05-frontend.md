@@ -18,16 +18,16 @@ Build the field dashboard exactly as `components.md` specifies, wired to the pha
 - [x] Copy module: every UI string comes from `copy.md`, kept in one `copy.ts`, with the status headline logic implemented exactly as `copy.md` defines it. No inline strings in components.
 - [x] Layout per `components.md` and the `tokens.md` layout rules: the map column stretches to the side column's height, plus the responsive breakpoints.
 - [ ] Components, each with every state listed in `components.md` (loading, empty, error, disabled, focus) and its keyboard behaviour:
-  - [ ] Header
-  - [ ] Field switcher
-  - [ ] Draw mode with terra-draw (polygon draw and edit). Validate client-side, then `POST /fields`; show backfill progress via polling `GET /fields/{id}`.
-  - [ ] DateScrubber: cloudy dates visible but not selectable.
-  - [ ] StatusHeadline
-  - [ ] MetricGrid (tabular figures)
-  - [ ] SeasonChart: hand-written SVG with `d3-scale` and `d3-shape` only.
-  - [ ] WaterBalanceBars
-- [ ] Until phase 07 ships its endpoints, StatusHeadline and WaterBalanceBars render their **empty/loading** states. Sample numbers never ship; fixtures are allowed only in tests.
-- [ ] Map column: a placeholder that follows the layout rules (phase 06 replaces it). terra-draw needs a MapLibre instance; if draw mode needs the real map now, mount a bare MapLibre map with the muted basemap and leave the grain to phase 06.
+  - [x] Header
+  - [x] Field switcher
+  - [x] Draw mode with terra-draw (polygon draw and edit). Validate client-side, then `POST /fields`; show backfill progress via polling `GET /fields/{id}`.
+  - [x] DateScrubber: cloudy dates visible but not selectable.
+  - [x] StatusHeadline
+  - [x] MetricGrid (tabular figures)
+  - [x] SeasonChart: hand-written SVG with `d3-scale` and `d3-shape` only.
+  - [x] WaterBalanceBars
+- [x] Until phase 07 ships its endpoints, StatusHeadline and WaterBalanceBars render their **empty/loading** states. Sample numbers never ship; fixtures are allowed only in tests.
+- [x] Map column: a placeholder that follows the layout rules (phase 06 replaces it). terra-draw needs a MapLibre instance; if draw mode needs the real map now, mount a bare MapLibre map with the muted basemap and leave the grain to phase 06.
 - [ ] Component tests (testing-library) for keyboard behaviour and states, and one Playwright happy path (create field → backfill → select date). Playwright runs locally only.
 - [ ] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
 - [ ] Progress screenshots in `docs/progress/phase-05/`.
@@ -53,6 +53,10 @@ The grain field rendering (06), water balance computations (07), visual polish b
 - `NEXT_PUBLIC_*` variables are public. Never put secrets there.
 
 ## Verified
+
+- 2026-12-15 — [OpenFreeMap](https://openfreemap.org/) and its [terms](https://openfreemap.org/tos/) allow interactive public maps at $0 without registration, a card or an API key. MapLibre displays the required OpenMapTiles and OpenStreetMap attribution from the style. Keep the attribution control visible. Phase 05 uses the configured style unchanged, defaulting to Positron when unset. Muting and grain belong to phase 06.
+- 2026-12-15 — [MapLibre GL JS 6.22.0](https://maplibre.org/maplibre-gl-js/docs/) and [Terra Draw 1.40.0](https://www.npmjs.com/package/terra-draw/v/1.40.0) satisfy [adapter 1.5.0](https://www.npmjs.com/package/terra-draw-maplibre-gl-adapter/v/1.5.0) peers `>=4` and `^1.0.0`. On map load, pass `new TerraDrawMapLibreGLAdapter({ map })` as the Terra Draw adapter, start polygon mode and switch to select mode on finish for vertex editing. Vitest exercised drawing and dragging through the installed adapter with MapLibre mocked. Terra Draw supplies `ValidateNotSelfIntersecting` and Turf-derived spherical area via `ValidateMinAreaSquareMeters(feature, 10000)`.
+- 2026-12-15 — [D3 area](https://github.com/d3/d3/blob/main/docs/d3-shape/area.md) supports separate lower and upper boundaries and gaps via `defined`. SeasonChart aligns July–June by month and day on a leap-year calendar. Each day uses the mean of clear readings within ±7 days per past season, then mean ± one population SD across up to four seasonal means. NDVI uses min–max with two or three contributing seasons. Fewer than two leave a gap.
 
 - 2026-12-15 — [TanStack Query useQuery](https://tanstack.com/query/latest/docs/framework/react/reference/functions/useQuery) accepts a `refetchInterval` callback receiving the query. Read `query.state.data` and return milliseconds or `false`. The dashboard polls pending and running jobs with exponential delays from one to thirty seconds. Done and failed jobs stop polling.
 - 2026-12-15 — [openapi-typescript CLI](https://openapi-ts.dev/cli) accepts a local schema and an output path via `-o`. Run `nice -n 15 pnpm --filter web gen:api` from the repository root after API changes. It imports FastAPI with uv, writes `apps/web/lib/openapi.json` and generates `apps/web/lib/schema.d.ts`. Both files belong in version control. Generation succeeded without a running server or database.

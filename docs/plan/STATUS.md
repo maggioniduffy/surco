@@ -49,6 +49,7 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · Phase 05 fetch layer: TanStack Query (@tanstack/react-query) · polling with back-off via refetchInterval, caching · accepted (user choice)
 - 2026-12-15 · Phase 05 API types: generated with openapi-typescript (dev dependency) from the FastAPI schema, thin hand-written fetch wrapper, no runtime client dependency · no `any`, no hand-kept duplicates · accepted
 - 2026-12-15 · Phase 05 routing: T1 foundation (one Codex worker), then T2 header/switcher/draw/map and T3 side-column components in parallel (disjoint surfaces), then T4 integration, states page, Playwright, design review · parallel independent units after a shared base · accepted
+- 2026-12-15 · Phase 05 copy: the T1 strings outside copy.md (Fields, Select field, Field name, Cancel, Field map, fields/create errors, Date, Metric) are approved; any further UI text stays minimal (accessible names and unnamed errors only, a few plain words), no helper captions or tooltips the design doesn't show · user: let the design talk · accepted
 
 ## Session log
 
