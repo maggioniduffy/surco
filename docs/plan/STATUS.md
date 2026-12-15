@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 05 frontend (not started)
+**Current phase:** 06 grain field (not started)
 
 ## Phases
 
@@ -9,7 +9,7 @@
 - [x] 02 pipeline v0: standalone script for one pivot field (`02-pipeline-v0.md`)
 - [x] 03 backend: FastAPI, backfill, daily job, grid endpoint (`03-backend.md`)
 - [x] 04 design foundation: tokens, font, primitives (`04-design-foundation.md`)
-- [ ] 05 frontend: field dashboard (`05-frontend.md`)
+- [x] 05 frontend: field dashboard (`05-frontend.md`)
 - [ ] 06 grain field: NDVI grain map on MapLibre (`06-grain-field.md`)
 - [ ] 07 water balance: ET0, Kc, ETc, stress, alerts (`07-water-balance.md`)
 - [ ] 08 deploy: $0 hosting, CronJob, monitoring (`08-deploy.md`)
@@ -63,3 +63,4 @@ Format: `YYYY-MM-DD · phase · what was done · next step`
 - 2026-12-15 · 02 pipeline v0 · Codex worker ctx_77769bb7d60e: 350 items → 317 unique dates (pivot 166 usable / 151 cloudy), irrigated pivot double-crops while the dryland has one summer crop (strongest contrast Aug–Nov), no step across the 2022 baseline, 8 unit tests RED→GREEN, `make check` green · start phase 03
 - 2026-12-15 · 03 backend · Codex worker ctx_fb173bfeefd7: pivot via POST /fields → done, 530 observations (271 usable) and 1,264 weather rows, unchanged after two daily runs; /grid 8.95 s cold vs 0.012 s cached; 27 tests and `make check` green; first backfill hung on a dead STAC socket, fixed with timeouts and retries · phase 04 on hold per user
 - 2026-12-15 · 04 design foundation · Codex worker ctx_7d7bb789803c (+ follow-up ctx_178406fd12b9 for the 4px segment gap): tokens.css imported directly, app @theme extensions, Instrument Sans via next/font, PillButton and SegmentedControl with 2 tests RED→GREEN, /_primitives 200 dev / 404 prod, 11/11 contrast pairs pass AA (min 4.56:1), no raw hex/px outside @theme, `make check` green, screenshots in docs/progress/phase-04/ · start phase 05
+- 2026-12-15 · 05 frontend · Codex workers T1 ctx_556596b50e9d (foundation), T2 ctx_fd7ef91c2751 and T3 ctx_d5c2446f9565 in parallel (map side / side column), T4 ctx_bfd33eb82fee plus follow-ups (fixes, /_states, Playwright, native scrubber scroll, disabled opacity, page title, background polling): `make check` green (56→57 web, 27 backend tests), e2e happy path passed in 1.2 h after a fix, design review found no departures, screenshots in docs/progress/phase-05/; open: backfill LookupError on delete mid-run (phase 03 code), user's .env basemap placeholder · start phase 06

@@ -28,8 +28,8 @@ Build the field dashboard exactly as `components.md` specifies, wired to the pha
   - [x] WaterBalanceBars
 - [x] Until phase 07 ships its endpoints, StatusHeadline and WaterBalanceBars render their **empty/loading** states. Sample numbers never ship; fixtures are allowed only in tests.
 - [x] Map column: a placeholder that follows the layout rules (phase 06 replaces it). terra-draw needs a MapLibre instance; if draw mode needs the real map now, mount a bare MapLibre map with the muted basemap and leave the grain to phase 06.
-- [ ] Component tests (testing-library) for keyboard behaviour and states, and one Playwright happy path (create field → backfill → select date). Playwright runs locally only.
-- [ ] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
+- [x] Component tests (testing-library) for keyboard behaviour and states, and one Playwright happy path (create field → backfill → select date). Playwright runs locally only.
+- [x] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
 - [x] Progress screenshots in `docs/progress/phase-05/`.
 
 ## Acceptance criteria
@@ -65,3 +65,10 @@ The grain field rendering (06), water balance computations (07), visual polish b
 - 2026-12-15 — [Local Playwright test](../../apps/web/e2e/dashboard.spec.ts) requires the backfilled Pivot, `make api` and `pnpm --filter web dev`. Run `nice -n 15 pnpm --filter web e2e` separately. The first draw returned 422 before the camera settled. Waiting for field tiles allowed a 1.75 ha polygon to be created. The process received SIGTERM after 4 min 54 s during the [Earth Search](https://earth-search.aws.element84.com/v1) backfill. There were 32 observations before manual API cleanup (DELETE 204, GET 404). End-to-end completion remains unverified. The test now allows three hours for a cold backfill.
 - 2026-12-15 — `make check` passed with 56 web tests and 27 worker tests. The [states route](http://127.0.0.1:3000/_states) returned 200 in development and 404 on the production build, where the dashboard returned 200.
 - 2026-12-15 — A hidden jsdom document skipped the first backfill poll until [background refetching](https://tanstack.com/query/latest/docs/framework/react/reference/useQuery) was enabled. The regression now observes `done`, loads observations and stops polling while hidden. Headed Chrome still reported the first tab visible after Playwright activated a second tab, so the cause of the live date failure remains unconfirmed. The test now [activates the dashboard](https://playwright.dev/docs/api/class-page#page-bring-to-front) after API completion.
+
+## Close-out (2026-12-15)
+
+- E2E happy path passed locally in 1.2 h (field 7f03a953-6d11-4e37-9608-8a319aac27c0 created, backfilled, date selected by keyboard, deleted). The first live run (76 min) reached `done` but the page never loaded the dates; fixed in ddd9ab5 by polling backfill status in the background (TanStack pauses interval refetches in hidden documents) and bringing the e2e page to the front. A mid-run `layout.tsx` edit (forced dev reload) is the alternative cause; the rerun had neither.
+- Design review (coordinator): taste-skill is aimed at marketing sites and conflicts with docs/design (heroes, photos, entrance motion, hover lifts), so only its accessibility/tap-size checks applied; `ui-ux-pro-max:ui-ux-pro-max` a11y, interaction, layout and chart checks passed; `ui-ux-pro-max:design` (brand/logo generation) not applicable. No departures from docs/design/. Fixed with user approval: page title "Surco", disabled pill buttons at `--opacity-disabled` 0.5. Remaining: SeasonChart hidden table is minimal (phase 09); map nearly empty at field zoom until the grain (phase 06).
+- Open outside this phase: deleting a field while its backfill runs makes the worker log a LookupError (phase 03 code).
+
