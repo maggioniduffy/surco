@@ -4,10 +4,11 @@
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",
     "build": "NODE_OPTIONS=--max-old-space-size=1536 RAYON_NUM_THREADS=1 next build --webpack",
-    "test": "vitest run --environment jsdom --maxWorkers=1",
-    "lint": "biome check app components lib next.config.ts *.mjs *.json",
+    "test": "vitest run --environment jsdom --maxWorkers=1 --exclude e2e",
+    "e2e": "playwright test",
+    "lint": "biome check app components lib e2e playwright.config.ts next.config.ts *.mjs *.json",
     "typecheck": "next typegen && tsc --noEmit",
-    "format": "biome format --write app components lib next.config.ts *.mjs *.json",
+    "format": "biome format --write app components lib e2e playwright.config.ts next.config.ts *.mjs *.json",
     "gen:api": "uv run --project ../../services/worker --locked python -c 'from surco_worker.main import app; import json; open(\"lib/openapi.json\",\"w\").write(json.dumps(app.openapi(),indent=2))' && openapi-typescript lib/openapi.json -o lib/schema.d.ts && biome format --write lib/openapi.json lib/schema.d.ts"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

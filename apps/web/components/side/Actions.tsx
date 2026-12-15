@@ -6,8 +6,6 @@ import { copy } from "../../lib/copy";
 import { useObservations } from "../../lib/queries";
 import { PillButton } from "../ui/PillButton";
 
-import { pendingCopy } from "./Unavailable";
-
 const csv = {
   filename: "observations.csv",
   columns: "date,ndvi,ndmi,valid_fraction",
@@ -44,7 +42,7 @@ export function ActionsView({ observations }: ActionsProps) {
         {copy.setAlert}
       </PillButton>
       <span className="sr-only" id={description}>
-        {pendingCopy.unavailable}
+        {copy.unavailable}
       </span>
       <PillButton
         variant="ghost"

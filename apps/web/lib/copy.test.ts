@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  copy,
   formatDate,
   formatShortDate,
   numberWord,
@@ -46,4 +47,24 @@ it("spells zero through nine", () => {
 it("formats selected and short calendar dates", () => {
   expect(formatDate("2026-12-11")).toBe("Dec 11, 2026");
   expect(formatShortDate("2026-12-11")).toBe("Dec 11");
+});
+
+it("rounds field area to whole hectares except below ten", () => {
+  expect([129.34670784442815, 51.9, 10, 3.47].map(copy.area)).toEqual([
+    "129 ha",
+    "52 ha",
+    "10 ha",
+    "3.5 ha",
+  ]);
+});
+
+it("provides accessible missing and pending labels", () => {
+  expect(copy).toMatchObject({
+    missing: "—",
+    unavailable: "Not available yet",
+    status: {
+      empty: "Field status unavailable",
+      loading: "Loading field status",
+    },
+  });
 });

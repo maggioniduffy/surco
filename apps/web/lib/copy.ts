@@ -78,7 +78,7 @@ export const copy = {
   fieldAdded: "Field added",
   fieldName: "Field name",
   cancel: "Cancel",
-  area: (hectares: number) => `${hectares} ha`,
+  area: (hectares: number) => `${hectares.toFixed(hectares < 10 ? 1 : 0)} ha`,
   planted: (date: string) => `planted ${formatShortDate(date)}`,
   map: "Field map",
   bare: "Bare or dry",
@@ -93,6 +93,14 @@ export const copy = {
   tryAgain: "Try again",
   fieldTooSmall:
     "This field is smaller than 1 ha. Draw a larger area so there are enough 10 m pixels.",
+  missing: "—",
+  unavailable: "Not available yet",
+  status: {
+    empty: "Field status unavailable",
+    loading: "Loading field status",
+  },
+  earlier: "Earlier dates",
+  later: "Later dates",
   images: "Satellite images this season",
   dateCaption: (fraction: number) => `${percent(fraction)} of the field clear`,
   clearTick: (date: string, fraction: number) =>

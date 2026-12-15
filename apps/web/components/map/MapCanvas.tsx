@@ -190,11 +190,30 @@ function MapInstance({
           ) || 1,
       },
     });
-    map.fitBounds(extent, {
-      padding: Number.parseFloat(style.getPropertyValue("--spacing-target")),
-      duration: 0,
-    });
+    const padding = Number.parseFloat(
+      style.getPropertyValue("--spacing-target"),
+    );
+    const fitField = () => {
+      // On a phone the legend and attribution share the bottom of the field.
+      const narrow =
+        map.getContainer().clientWidth <
+        Number.parseFloat(style.getPropertyValue("--spacing-map"));
+      map.fitBounds(extent, {
+        padding: narrow
+          ? {
+              left: padding,
+              right: padding,
+              top: 2 * padding,
+              bottom: 3 * padding,
+            }
+          : padding,
+        duration: 0,
+      });
+    };
+    fitField();
+    map.on("resize", fitField);
     return () => {
+      map.off("resize", fitField);
       if (map.getLayer("field")) map.removeLayer("field");
       if (map.getSource("field")) map.removeSource("field");
     };

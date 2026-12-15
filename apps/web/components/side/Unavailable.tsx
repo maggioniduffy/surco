@@ -1,14 +1,9 @@
-// TODO(copy): not in copy.md
-export const pendingCopy = { unavailable: "Not available yet", missing: "—" };
+import { copy } from "../../lib/copy";
 
-export function Unavailable({
-  label = pendingCopy.unavailable,
-}: {
-  label?: string;
-}) {
+export function Unavailable({ label = copy.unavailable }: { label?: string }) {
   return (
     <>
-      <span aria-hidden="true">{pendingCopy.missing}</span>
+      <span aria-hidden="true">{copy.missing}</span>
       <span className="sr-only">{label}</span>
     </>
   );

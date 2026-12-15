@@ -1,11 +1,5 @@
-import { statusHeadline } from "../../lib/copy";
+import { copy, statusHeadline } from "../../lib/copy";
 import { Unavailable } from "./Unavailable";
-
-// TODO(copy): not in copy.md
-const pendingCopy = {
-  empty: "Field status unavailable",
-  loading: "Loading field status",
-};
 
 export type StatusHeadlineProps =
   | { z: number; seasons: number; driestSector?: string }
@@ -15,7 +9,7 @@ export function StatusHeadlineView(props: StatusHeadlineProps) {
   const status =
     "state" in props
       ? {
-          headline: <Unavailable label={pendingCopy[props.state]} />,
+          headline: <Unavailable label={copy.status[props.state]} />,
           paragraph: null,
           color: "ink",
         }

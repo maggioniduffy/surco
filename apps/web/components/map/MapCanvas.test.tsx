@@ -2,8 +2,10 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { MapCanvas } from "./MapCanvas";
 
-const { fitBounds, remove } = vi.hoisted(() => ({
+const { fitBounds, remove, on, off } = vi.hoisted(() => ({
   fitBounds: vi.fn(),
+  on: vi.fn(),
+  off: vi.fn(),
   remove: vi.fn(),
 }));
 vi.mock("maplibre-gl", () => ({
@@ -27,7 +29,8 @@ vi.mock("maplibre-gl", () => ({
       lat: Number(y) / 1000,
     });
     once = (_event: string, fn: () => void) => fn();
-    on = vi.fn();
+    on = on;
+    off = off;
     addSource = vi.fn();
     addLayer = vi.fn();
     getSource = () => ({ setData: vi.fn(), updateData: vi.fn() });
@@ -135,4 +138,44 @@ test("MapLibre mounts once, fits the field, accepts polygon clicks through the r
     vi.unstubAllGlobals();
   }
   expect(remove).toHaveBeenCalledOnce();
+});
+
+test("refits the outline after the map column narrows and releases the listener", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.clearAllMocks();
+  const { unmount } = render(
+    <MapCanvas
+      editing={false}
+      draft={null}
+      onDraft={vi.fn()}
+      outline={{
+        type: "Polygon",
+        coordinates: [
+          [
+            [1, 1],
+            [2, 2],
+            [2, 1],
+            [1, 1],
+          ],
+        ],
+      }}
+    />,
+  );
+  try {
+    await waitFor(() => expect(fitBounds).toHaveBeenCalledOnce());
+    const resize = on.mock.calls.find(([event]) => event === "resize")?.[1];
+    expect(resize).toBeTypeOf("function");
+    resize();
+    expect(fitBounds).toHaveBeenCalledTimes(2);
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+  expect(off).toHaveBeenCalledWith("resize", expect.any(Function));
 });

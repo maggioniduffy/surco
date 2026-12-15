@@ -17,7 +17,7 @@ Build the field dashboard exactly as `components.md` specifies, wired to the pha
 - [x] Zustand store: selected field, selected date, draw mode, and UI state. Server data goes through a fetch layer with caching, not the store. TanStack Query owns the server cache.
 - [x] Copy module: every UI string comes from `copy.md`, kept in one `copy.ts`, with the status headline logic implemented exactly as `copy.md` defines it. No inline strings in components.
 - [x] Layout per `components.md` and the `tokens.md` layout rules: the map column stretches to the side column's height, plus the responsive breakpoints.
-- [ ] Components, each with every state listed in `components.md` (loading, empty, error, disabled, focus) and its keyboard behaviour:
+- [x] Components, each with every state listed in `components.md` (loading, empty, error, disabled, focus) and its keyboard behaviour:
   - [x] Header
   - [x] Field switcher
   - [x] Draw mode with terra-draw (polygon draw and edit). Validate client-side, then `POST /fields`; show backfill progress via polling `GET /fields/{id}`.
@@ -30,7 +30,7 @@ Build the field dashboard exactly as `components.md` specifies, wired to the pha
 - [x] Map column: a placeholder that follows the layout rules (phase 06 replaces it). terra-draw needs a MapLibre instance; if draw mode needs the real map now, mount a bare MapLibre map with the muted basemap and leave the grain to phase 06.
 - [ ] Component tests (testing-library) for keyboard behaviour and states, and one Playwright happy path (create field → backfill → select date). Playwright runs locally only.
 - [ ] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
-- [ ] Progress screenshots in `docs/progress/phase-05/`.
+- [x] Progress screenshots in `docs/progress/phase-05/`.
 
 ## Acceptance criteria
 
@@ -60,3 +60,7 @@ The grain field rendering (06), water balance computations (07), visual polish b
 
 - 2026-12-15 — [TanStack Query useQuery](https://tanstack.com/query/latest/docs/framework/react/reference/functions/useQuery) accepts a `refetchInterval` callback receiving the query. Read `query.state.data` and return milliseconds or `false`. The dashboard polls pending and running jobs with exponential delays from one to thirty seconds. Done and failed jobs stop polling.
 - 2026-12-15 — [openapi-typescript CLI](https://openapi-ts.dev/cli) accepts a local schema and an output path via `-o`. Run `nice -n 15 pnpm --filter web gen:api` from the repository root after API changes. It imports FastAPI with uv, writes `apps/web/lib/openapi.json` and generates `apps/web/lib/schema.d.ts`. Both files belong in version control. Generation succeeded without a running server or database.
+- 2026-12-15 — Headed Google Chrome rendered [OpenFreeMap Positron](https://tiles.openfreemap.org/styles/positron). Vector tiles at zooms 9, 13 and 14 returned 200. The reference pivot itself has little mapped detail. Zooming out in [draw mode](../progress/phase-05/draw-mode.png) exposed roads. The console 404 came from [the local favicon](http://127.0.0.1:3000/favicon.ico). Use `NEXT_PUBLIC_BASEMAP_STYLE_URL=https://tiles.openfreemap.org/styles/positron` in the local environment as in `.env.example`.
+- 2026-12-15 — [Dashboard](http://127.0.0.1:3000/) and [development states](http://127.0.0.1:3000/_states) captured in [phase screenshots](../progress/phase-05/). The states page made no Surco API requests. Checked widths from 280 through 1440. The pivot's 76 ticks need at least 608 pixels before gaps. The gap shrinks from one segment gap to half a gap, then paging controls expose the rest of the season while preserving the minimum width and date-aligned months. On Pivot, ArrowLeft changed Dec 7 to Dec 4, 2026, NDVI from 0.19 to 0.21 and NDMI from −0.12 to −0.05.
+- 2026-12-15 — [Local Playwright test](../../apps/web/e2e/dashboard.spec.ts) requires the backfilled Pivot, `make api` and `pnpm --filter web dev`. Run `nice -n 15 pnpm --filter web e2e` separately. The first draw returned 422 before the camera settled. Waiting for field tiles allowed a 1.75 ha polygon to be created. The process received SIGTERM after 4 min 54 s during the [Earth Search](https://earth-search.aws.element84.com/v1) backfill. There were 32 observations before manual API cleanup (DELETE 204, GET 404). End-to-end completion remains unverified. The test now allows three hours for a cold backfill.
+- 2026-12-15 — `make check` passed with 56 web tests and 27 worker tests. The [states route](http://127.0.0.1:3000/_states) returned 200 in development and 404 on the production build, where the dashboard returned 200.

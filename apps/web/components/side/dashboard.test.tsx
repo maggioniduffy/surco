@@ -210,3 +210,26 @@ test("alert explains disabled state, CSV requires observations and preserves emp
   await userEvent.click(csv);
   expect(click).toHaveBeenCalledOnce();
 });
+
+test("a season wider than the viewport offers paging without changing the date", async () => {
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(908);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(335);
+  const onSelect = vi.fn();
+  render(
+    <DateScrubberView
+      observations={observations}
+      selectedDate={last.obs_date}
+      season={2026}
+      onSelect={onSelect}
+    />,
+  );
+  const next = screen.getByRole("button", { name: "Later dates" });
+  await userEvent.click(next);
+  const viewport = screen.getByRole("group", {
+    name: copy.images,
+  }).parentElement;
+  expect(viewport?.scrollLeft).toBeGreaterThan(0);
+  await userEvent.click(screen.getByRole("button", { name: "Earlier dates" }));
+  expect(viewport?.scrollLeft).toBe(0);
+  expect(onSelect).not.toHaveBeenCalled();
+});

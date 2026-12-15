@@ -30,7 +30,7 @@ export type FieldMapProps = {
 
 export function NdviLegend() {
   return (
-    <div className="pointer-events-none absolute bottom-5.5 left-6 flex flex-col gap-2 text-caption text-muted">
+    <div className="pointer-events-none absolute bottom-22 @xs:bottom-16 @xl:bottom-5.5 left-6 flex flex-col gap-2 text-caption text-muted">
       <div className="ndvi-legend h-2 w-50 rounded-tick" aria-hidden="true" />
       <div className="flex w-50 justify-between">
         <span>{copy.bare}</span>
@@ -131,7 +131,10 @@ export function FieldMapView(props: FieldMapProps) {
           ? copy.loadError
           : null;
   return (
-    <section aria-label={copy.map} className="absolute inset-0 isolate">
+    <section
+      aria-label={copy.map}
+      className="@container absolute inset-0 isolate"
+    >
       <MapCanvas
         outline={idle ? field?.geom : submitting ? draft : undefined}
         editing={!idle && !submitting}
@@ -151,7 +154,7 @@ export function FieldMapView(props: FieldMapProps) {
       {idle && status === "ready" && <NdviLegend />}
       {!idle && <DrawControls {...props} />}
       {caption && (
-        <div className="pointer-events-none absolute inset-x-6 bottom-5.5 flex flex-wrap items-center gap-inner">
+        <div className="pointer-events-none absolute inset-x-6 bottom-22 @xs:bottom-16 flex flex-wrap items-center gap-inner">
           <p role="status" className="bg-surface text-label text-muted">
             {caption}
           </p>
