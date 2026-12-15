@@ -40,6 +40,7 @@ export function useField(id: FieldId) {
   return useQuery({
     queryKey: queryKeys.field(id),
     queryFn: id ? () => api.field(id) : skipToken,
+    refetchIntervalInBackground: true,
     refetchInterval: ({ state }) =>
       backfillInterval(state.data?.backfill_status, state.dataUpdateCount),
   });

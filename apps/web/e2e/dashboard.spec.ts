@@ -76,6 +76,7 @@ test("draw a field, backfill and select a clear date", async ({
       .toMatch(/^(done|failed)$/);
     const result: Field = await (await request.get(endpoint)).json();
     expect(result.backfill_status).toBe("done");
+    await page.bringToFront();
     const rows: Observation[] = await (
       await request.get(`${endpoint}/observations`)
     ).json();

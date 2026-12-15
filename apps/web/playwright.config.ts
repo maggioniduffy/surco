@@ -9,6 +9,8 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3000",
     headless: false,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
     ...(!existsSync(chromium.executablePath()) && {
       channel: "chrome",
       launchOptions: { executablePath: "/usr/bin/google-chrome" },
