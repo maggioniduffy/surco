@@ -1,0 +1,39 @@
+[project]
+name = "surco-worker"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pystac-client",
+    "rasterio",
+    "shapely",
+    "pyproj",
+    "numpy",
+    "psycopg[binary]",
+    "httpx",
+    "pydantic-settings",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "mypy",
+    "pytest",
+    "matplotlib>=3.11.2",
+]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["rasterio.*", "shapely.*"]
+ignore_missing_imports = true

@@ -12,6 +12,7 @@ Turn the phase 02 pipeline into a FastAPI service backed by PostGIS. It creates 
 
 ## Tasks
 
+- [ ] Collection: check that Earth Search `sentinel-2-c1-l2a` covers the full backfill range for tile 20JML. If it does, use it only and drop the phase 02 legacy-collection substitution. Rerun the phase 02 pivot through the new code and record any difference under Verified.
 - [ ] Settings via `pydantic-settings` from env. Fail fast on a missing `DATABASE_URL`.
 - [ ] DB layer: connection pool, plus repository functions for fields, observations and weather. Upserts use `INSERT … ON CONFLICT (field_id, obs_date|day) DO UPDATE`.
 - [ ] `POST /fields`: validate a GeoJSON Polygon (valid, single ring, not self-intersecting, inside a configurable bbox around Córdoba, area within limits such as 1–2,000 ha). Compute `utm_epsg` and `area_ha`, insert, enqueue the backfill, and return 201.
