@@ -99,8 +99,6 @@ export const copy = {
     empty: "Field status unavailable",
     loading: "Loading field status",
   },
-  earlier: "Earlier dates",
-  later: "Later dates",
   images: "Satellite images this season",
   dateCaption: (fraction: number) => `${percent(fraction)} of the field clear`,
   clearTick: (date: string, fraction: number) =>

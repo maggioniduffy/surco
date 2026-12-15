@@ -211,25 +211,38 @@ test("alert explains disabled state, CSV requires observations and preserves emp
   expect(click).toHaveBeenCalledOnce();
 });
 
-test("a season wider than the viewport offers paging without changing the date", async () => {
+test("native scrolling reveals the selected tick without paging controls", async () => {
+  vi.setSystemTime(new Date("2026-12-15"));
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(908);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(335);
-  const onSelect = vi.fn();
-  render(
-    <DateScrubberView
-      observations={observations}
-      selectedDate={last.obs_date}
-      season={2026}
-      onSelect={onSelect}
-    />,
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      if (!(this instanceof HTMLButtonElement))
+        return new DOMRect(0, 0, 335, 52);
+      const offset = this.getAttribute("aria-label")?.startsWith("Dec")
+        ? 890
+        : 8;
+      const scroll = this.closest("fieldset")?.parentElement?.scrollLeft ?? 0;
+      return new DOMRect(offset - scroll, 0, 8, 52);
+    },
   );
-  const next = screen.getByRole("button", { name: "Later dates" });
-  await userEvent.click(next);
-  const viewport = screen.getByRole("group", {
-    name: copy.images,
-  }).parentElement;
-  expect(viewport?.scrollLeft).toBeGreaterThan(0);
-  await userEvent.click(screen.getByRole("button", { name: "Earlier dates" }));
-  expect(viewport?.scrollLeft).toBe(0);
-  expect(onSelect).not.toHaveBeenCalled();
+  useFieldStore.getState().setSelectedDate(last.obs_date);
+  render(<DateScrubber fieldId="field" />);
+  const group = screen.getByRole("group", { name: copy.images });
+  const selected = () => within(group).getByRole("button", { pressed: true });
+  function expectVisible() {
+    const bounds = selected().getBoundingClientRect();
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(335);
+  }
+  expectVisible();
+  expect(screen.getAllByRole("button")).toEqual(
+    within(group).getAllByRole("button"),
+  );
+  selected().focus();
+  for (const key of ["ArrowLeft", "ArrowRight"]) {
+    await userEvent.keyboard(`{${key}}`);
+    expect(document.activeElement).toBe(selected());
+    expectVisible();
+  }
 });
