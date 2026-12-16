@@ -132,3 +132,30 @@ def test_daily(client: TestClient, uid: UUID) -> None:
     assert state["obs_date"] == "2026-12-04"
     assert not state["triggered"]
     assert client.get(f"{BASE}/{disabled}/alerts").json()["state"] is None
+
+
+def test_put_retries_after_daily_update(
+    client: TestClient, uid: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from surco_worker import alerts
+
+    url = f"{BASE}/{uid}/alerts"
+    sample(uid, "2026-12-01", 0.3)
+    assert client.put(url, json=ON).status_code == 200
+    observations = db.observations
+
+    def run_daily_after_read(pool: db.Pool, field_id: UUID) -> list[Observation]:
+        rows = observations(pool, field_id)
+        monkeypatch.setattr(db, "observations", observations)
+        sample(field_id, "2026-12-04", 0.2)
+        assert alerts.evaluate_all(pool)
+        state = alerts.read(pool, field_id).state
+        assert state and state.obs_date == date(2026, 12, 4)
+        return rows
+
+    monkeypatch.setattr(db, "observations", run_daily_after_read)
+    saved = client.put(url, json={**ON, "threshold": "slightly_drier"})
+    assert saved.status_code == 200
+    assert client.get(url).json() == saved.json()
+    assert saved.json()["threshold"] == "slightly_drier"
+    assert saved.json()["state"]["obs_date"] == "2026-12-04"

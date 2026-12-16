@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, StrictBool
 
@@ -32,21 +33,46 @@ class Alert(Settings):
 
 
 def read(pool: db.Pool, uid: UUID) -> Alert:
+    return _snapshot(pool, uid)[0]
+
+
+def _snapshot(pool: db.Pool, uid: UUID) -> tuple[Alert, Jsonb]:
     with pool.connection() as conn:
         row = conn.execute(
             "SELECT alert_settings FROM fields WHERE id=%s", (uid,)
         ).fetchone()
     if not row:
         raise db.FieldDeleted("Field not found")
-    return Alert.model_validate(
+    current = Alert.model_validate(
         row["alert_settings"] or {"enabled": False, "threshold": "drier"}
     )
+    return current, Jsonb(row["alert_settings"])
 
 
 def evaluate(pool: db.Pool, uid: UUID, settings: Settings | None = None) -> Alert:
-    current = read(pool, uid)
-    if settings is None and not current.enabled:
-        return current
+    for _ in range(3):
+        current, snapshot = _snapshot(pool, uid)
+        if settings is None and not current.enabled:
+            return current
+        result = _compare(pool, uid, current, settings)
+        if settings is None and result == current:
+            return current
+        with pool.connection() as conn:
+            updated = conn.execute(
+                "UPDATE fields SET alert_settings=%s WHERE id=%s AND alert_settings=%s",
+                (Jsonb(result.model_dump(mode="json")), uid, snapshot),
+            )
+        if updated.rowcount:
+            return result
+        # Daily runs yield to concurrent saves. PUT retries with the requested settings.
+        if settings is None:
+            return read(pool, uid)
+    raise HTTPException(409, "Alert changed during evaluation. Please retry.")
+
+
+def _compare(
+    pool: db.Pool, uid: UUID, current: Alert, settings: Settings | None
+) -> Alert:
     chosen = settings or current
     rows = db.observations(pool, uid)
     selected = next(
@@ -67,24 +93,8 @@ def evaluate(pool: db.Pool, uid: UUID, settings: Settings | None = None) -> Aler
         )
     result = Alert(enabled=chosen.enabled, threshold=chosen.threshold, state=state)
     # Preserve the original evaluation date across repeat saves and daily runs.
-    if result == current and (state or settings is None):
-        return current
-    if state:
+    if state and result != current:
         state.evaluated_on = today
-    with pool.connection() as conn:
-        # Daily evaluation must never overwrite settings saved during the comparison.
-        updated = conn.execute(
-            """UPDATE fields SET alert_settings=%s WHERE id=%s
-            AND (%s OR ('{"state":null}'::jsonb || alert_settings)=%s)""",
-            (
-                Jsonb(result.model_dump(mode="json")),
-                uid,
-                settings is not None,
-                Jsonb(current.model_dump(mode="json")),
-            ),
-        )
-    if not updated.rowcount:
-        return read(pool, uid)
     return result
 
 
