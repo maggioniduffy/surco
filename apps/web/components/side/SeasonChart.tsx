@@ -2,7 +2,7 @@
 
 import { scaleLinear } from "d3-scale";
 import { area, line } from "d3-shape";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { copy, formatMonth, formatShortDate } from "../../lib/copy";
 import { type Metric, useFieldStore } from "../../lib/store";
 import { SegmentedControl } from "../ui/SegmentedControl";
@@ -25,14 +25,25 @@ const ruleStroke = 1.5;
 const dotRadius = 3;
 const selectedRadius = 5.5;
 const swatchRadius = 2;
+const chartWidth = 440;
+const plotLeft = 44;
+const plotTop = 24;
+const axes = {
+  ndvi: { name: copy.axisName.ndvi, ticks: [0, 0.25, 0.5, 0.75, 1] },
+  ndmi: { name: copy.axisName.ndmi, ticks: [-0.4, -0.15, 0.1, 0.35, 0.6] },
+};
 const chartBottom = 170;
 const padding = selectedRadius + dotStroke / 2;
 const x = scaleLinear()
   .domain([0, 365])
-  .range([padding, 440 - padding]);
+  .range([plotLeft + padding, chartWidth - padding]);
 const months = Array.from({ length: 12 }, (_, offset) =>
   new Date(Date.UTC(1999, 6 + offset, 1)).toISOString().slice(0, 10),
 );
+
+function formatRange(range: Bounds) {
+  return [range.low.toFixed(2), range.high.toFixed(2)].join(" – ");
+}
 
 export type SeasonChartProps = ObservationProps & {
   metric: Metric;
@@ -52,15 +63,21 @@ export function SeasonChartView({
     () => seasonSeries(observations, metric, season),
     [observations, metric, season],
   );
+  const [hoverDate, setHoverDate] = useState<string | null>(null);
+  const hovered = points.find((p) => p.date === hoverDate);
+  const axis = axes[metric];
+  const floor = Math.min(...axis.ticks);
+  const ceiling = Math.max(...axis.ticks);
   const y = scaleLinear()
-    .domain(metric === "ndmi" ? [-0.15, 0.55] : [0.1, 0.9])
-    .range([chartBottom - padding, padding])
+    .domain([floor, ceiling])
+    .range([chartBottom - padding, plotTop + padding])
     .clamp(true);
   const path = line<Point>()
     .x((p) => x(p.day))
     .y((p) => y(p.value))(points);
   // Preserve gaps where fewer than two seasons have readings.
   const days = new Map(band.map((b) => [b.day, b]));
+  const rangeAtHover = hovered && days.get(hovered.day);
   const bandPath = area<Bounds | undefined>()
     .defined((b) => b !== undefined)
     .x((b) => x(b?.day ?? 0))
@@ -90,56 +107,133 @@ export function SeasonChartView({
         <ObservationState state={state} onRetry={onRetry} />
       ) : (
         <>
-          <svg
-            viewBox="0 0 440 190"
-            className="w-full text-axis"
-            role="img"
-            aria-label={copy.seasonLabel(metric)}
-          >
-            {bandPath && <path d={bandPath} className="fill-band" />}
-            {path && (
-              <path
-                d={path}
-                className="fill-none stroke-ink"
-                strokeWidth={lineStroke}
-                strokeLinejoin="round"
-              />
-            )}
-            {selected && (
-              <line
-                x1={x(selected.day)}
-                x2={x(selected.day)}
-                y1={0}
-                y2={chartBottom}
-                className="stroke-season-selection"
-                strokeWidth={ruleStroke}
-              />
-            )}
-            {dots.map((p) => (
-              <circle
-                key={p.date}
-                cx={x(p.day)}
-                cy={y(p.value)}
-                r={p === selected ? selectedRadius : dotRadius}
-                className={
-                  p === selected
-                    ? "fill-season-selection stroke-ground"
-                    : "fill-ground stroke-ink"
+          <div className="relative">
+            <svg
+              viewBox={`0 0 ${chartWidth} 190`}
+              onPointerMove={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                const day = x.invert(
+                  ((event.clientX - rect.left) / rect.width) * chartWidth,
+                );
+                const nearest = points.reduce((a, b) =>
+                  Math.abs(a.day - day) <= Math.abs(b.day - day) ? a : b,
+                );
+                setHoverDate(nearest.date);
+              }}
+              onPointerLeave={() => setHoverDate(null)}
+              onPointerCancel={() => setHoverDate(null)}
+              className="w-full text-axis"
+              role="img"
+              aria-label={copy.seasonLabel(metric)}
+            >
+              <g className="fill-muted" textAnchor="end">
+                <text x={plotLeft - padding} y={12}>
+                  {axis.name}
+                </text>
+                {axis.ticks.map((tick) => (
+                  <text
+                    key={tick}
+                    x={plotLeft - padding}
+                    y={y(tick)}
+                    dominantBaseline="middle"
+                  >
+                    {tick}
+                  </text>
+                ))}
+              </g>
+              {bandPath && <path d={bandPath} className="fill-band" />}
+              {path && (
+                <path
+                  d={path}
+                  className="fill-none stroke-ink"
+                  strokeWidth={lineStroke}
+                  strokeLinejoin="round"
+                />
+              )}
+              {selected && (
+                <line
+                  x1={x(selected.day)}
+                  x2={x(selected.day)}
+                  y1={plotTop}
+                  y2={chartBottom}
+                  className="stroke-season-selection"
+                  strokeWidth={ruleStroke}
+                />
+              )}
+              {hovered && (
+                <g className="stroke-muted" strokeDasharray={dotRadius}>
+                  <line
+                    x1={x(hovered.day)}
+                    x2={x(hovered.day)}
+                    y1={plotTop}
+                    y2={chartBottom}
+                  />
+                  <line
+                    x1={plotLeft}
+                    x2={chartWidth}
+                    y1={y(hovered.value)}
+                    y2={y(hovered.value)}
+                  />
+                </g>
+              )}
+              {dots.map((p) => {
+                const r = p === selected ? selectedRadius : dotRadius;
+                const mark = {
+                  className:
+                    p === selected
+                      ? "fill-season-selection stroke-ground"
+                      : "fill-ground stroke-ink",
+                  strokeWidth: dotStroke,
+                };
+                if (p.value < floor || p.value > ceiling) {
+                  const tip = p.value < floor ? r : -r;
+                  return (
+                    <polygon
+                      key={p.date}
+                      transform={`translate(${x(p.day)} ${y(p.value)})`}
+                      points={`${-r},${-tip} ${r},${-tip} 0,${tip}`}
+                      strokeLinejoin="round"
+                      {...mark}
+                    />
+                  );
                 }
-                strokeWidth={dotStroke}
-              />
-            ))}
-            {months.map((date) => (
-              <text
-                key={date}
-                x={x(seasonDay(date))}
-                y={186}
-                className="fill-muted"
+                return (
+                  <circle
+                    key={p.date}
+                    cx={x(p.day)}
+                    cy={y(p.value)}
+                    r={r}
+                    {...mark}
+                  />
+                );
+              })}
+              {months.map((date) => (
+                <text
+                  key={date}
+                  x={x(seasonDay(date))}
+                  y={186}
+                  className="fill-muted"
+                >
+                  {formatMonth(date)}
+                </text>
+              ))}
+            </svg>
+            {hovered && (
+              <div
+                role="tooltip"
+                className={`pointer-events-none absolute top-0 rounded-tick border border-line bg-surface p-segment-gap text-caption text-ink ${x(hovered.day) < chartWidth / 2 ? "right-0" : "left-0"}`}
               >
-                {formatMonth(date)}
-              </text>
-            ))}
-          </svg>
+                <strong>{formatShortDate(hovered.date)}</strong>{" "}
+                {hovered.value.toFixed(2)}
+                {rangeAtHover && (
+                  <div className="flex items-center gap-segment-gap text-muted">
+                    <span className="h-segment-gap w-inner bg-band" />
+                    {formatRange(rangeAtHover)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <div className="sr-only">
             <table aria-label={copy.seasonLabel(metric)}>
               <thead>
@@ -156,14 +250,7 @@ export function SeasonChartView({
                     <tr key={p.date}>
                       <th scope="row">{formatShortDate(p.date)}</th>
                       <td>{p.value.toFixed(2)}</td>
-                      {bandPath && (
-                        <td>
-                          {range &&
-                            [range.low.toFixed(2), range.high.toFixed(2)].join(
-                              " – ",
-                            )}
-                        </td>
-                      )}
+                      {bandPath && <td>{range && formatRange(range)}</td>}
                     </tr>
                   );
                 })}

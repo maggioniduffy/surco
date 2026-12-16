@@ -59,16 +59,14 @@ export function DateScrubberView({
   if (!visibleTicks)
     return <ObservationState state={state} onRetry={onRetry} />;
 
-  // Both rows reserve the same focus margins. Desktop gaps take a fifth of
-  // each slot, while narrow layouts keep scrollable, touch-friendly ticks.
-  const gap = "var(--spacing-segment-gap)";
-  const free = `100cqw - ${2 * (ticks.length + 2)} * ${gap}`;
+  // Adjacent targets share edges on narrow screens. Both rows shrink together
+  // on desktop, where gaps take at most a fifth of each slot.
   const rowStyle = {
-    "--narrow-gap": `clamp(${gap} / 2, (${free}) / ${Math.max(1, ticks.length - 1)}, ${gap})`,
-    "--desktop-gap": `min(${gap}, 20% / ${ticks.length})`,
+    "--desktop-gap": `min(var(--spacing-segment-gap), 20% / ${ticks.length})`,
   } as CSSProperties;
   const rowLayout =
-    "mx-[calc(2*var(--spacing-segment-gap))] flex gap-(--narrow-gap) split:mr-block split:grid split:grid-flow-col split:auto-cols-fr split:gap-(--desktop-gap)";
+    "mx-[calc(2*var(--spacing-segment-gap))] flex split:mr-block split:grid split:grid-flow-col split:auto-cols-fr split:gap-(--desktop-gap)";
+  const slot = "min-w-target flex-1 split:min-w-0";
 
   return (
     <section className="min-w-0">
@@ -84,7 +82,7 @@ export function DateScrubberView({
       ) : (
         <ObservationState state="empty" />
       )}
-      <div ref={viewport} className="@container min-w-0 overflow-x-auto">
+      <div ref={viewport} className="min-w-0 overflow-x-auto">
         <fieldset
           aria-label={copy.images}
           style={rowStyle}
@@ -109,15 +107,7 @@ export function DateScrubberView({
                 }
                 aria-pressed={pressed}
                 tabIndex={pressed ? 0 : -1}
-                className={[
-                  "relative min-w-[calc(2*var(--spacing-segment-gap))] flex-1 split:min-w-0 origin-bottom rounded-tick",
-                  "motion-safe:transition-transform motion-safe:duration-(--duration-tick) motion-safe:ease-tick motion-safe:enabled:hover:scale-y-(--scale-tick)",
-                  !row.usable
-                    ? "h-[calc(5*var(--spacing-segment-gap))] border-[length:calc(var(--spacing-track)/2)] border-tick-cloud"
-                    : pressed
-                      ? "h-full bg-water"
-                      : "h-[calc(3*var(--spacing-inner))] bg-tick-idle before:absolute before:inset-x-0 before:bottom-0 before:min-h-target",
-                ].join(" ")}
+                className={`${slot} ${row.usable ? "group" : ""} flex h-full items-end justify-center rounded-tick`}
                 onClick={() => onSelect(date)}
                 onKeyDown={(event) => {
                   const i = clear.indexOf(row);
@@ -144,7 +134,19 @@ export function DateScrubberView({
                     onSelect(next.obs_date);
                   }
                 }}
-              />
+              >
+                <span
+                  className={[
+                    "w-[calc(2*var(--spacing-segment-gap))] split:w-full origin-bottom rounded-tick",
+                    "motion-safe:transition-transform motion-safe:duration-(--duration-tick) motion-safe:ease-tick motion-safe:group-hover:scale-y-(--scale-tick)",
+                    !row.usable
+                      ? "h-[calc(5*var(--spacing-segment-gap))] border-[length:calc(var(--spacing-track)/2)] border-tick-cloud"
+                      : pressed
+                        ? "h-full bg-water"
+                        : "h-[calc(3*var(--spacing-inner))] bg-tick-idle",
+                  ].join(" ")}
+                />
+              </button>
             );
           })}
         </fieldset>
@@ -154,13 +156,12 @@ export function DateScrubberView({
           className={`${rowLayout} pt-inner text-caption text-muted`}
         >
           {ticks.map((row, index) => (
-            <div
-              key={row.obs_date}
-              className="min-w-[calc(2*var(--spacing-segment-gap))] flex-1 split:min-w-0"
-            >
+            <div key={row.obs_date} className={slot}>
               {row.obs_date.slice(0, 7) !==
                 ticks[index - 1]?.obs_date.slice(0, 7) && (
-                <span className="block w-fit">{formatMonth(row.obs_date)}</span>
+                <span className="mx-auto block w-fit split:mx-0">
+                  {formatMonth(row.obs_date)}
+                </span>
               )}
             </div>
           ))}

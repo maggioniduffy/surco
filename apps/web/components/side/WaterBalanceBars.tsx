@@ -2,9 +2,11 @@ import { copy, formatShortDate } from "../../lib/copy";
 
 import { Unavailable } from "./Unavailable";
 
-const barWidth = 20;
+const plotLeft = 44;
+const plotTop = 28;
+const weekWidth = (440 - plotLeft) / 8;
+const barWidth = 18;
 const barGap = 2;
-const weekWidth = 54;
 const barRadius = 3;
 const baseline = 110;
 const baselineStroke = 1;
@@ -31,7 +33,16 @@ export function WaterBalanceBarsView({
   const first = visible[0];
   const last = visible.at(-1);
   const max = Math.max(1, ...visible.flatMap((w) => [w.need, w.rain]));
-  const height = (mm: number) => (mm * (baseline - rainStroke)) / max;
+  // Four intervals with whole millimeters for larger totals and tenths below 4.
+  const precision = max < 4 ? 10 : 1;
+  const intervals = 4;
+  const step = Math.ceil((max * precision) / intervals);
+  const ceiling = (intervals * step) / precision;
+  const ticks = Array.from(
+    { length: intervals + 1 },
+    (_, i) => (i * step) / precision,
+  );
+  const height = (mm: number) => (mm * (baseline - plotTop)) / ceiling;
   return (
     <figure className="flex flex-col gap-inner" aria-busy={loading}>
       <h2 className="text-h2">{copy.waterTitle}</h2>
@@ -47,8 +58,26 @@ export function WaterBalanceBarsView({
             role="img"
             aria-label={copy.waterTitle}
           >
+            <g className="fill-muted" textAnchor="end">
+              <text x={plotLeft - 8} y={12}>
+                {copy.millimeters}
+              </text>
+              {ticks.map((tick) => (
+                <text
+                  key={tick}
+                  x={plotLeft - 8}
+                  y={baseline - height(tick)}
+                  dominantBaseline="middle"
+                >
+                  {tick}
+                </text>
+              ))}
+            </g>
             {visible.map((week, i) => {
-              const x = 9 + i * weekWidth;
+              const x =
+                plotLeft +
+                i * weekWidth +
+                (weekWidth - 2 * barWidth - barGap) / 2;
               return (
                 <g key={week.date}>
                   <rect
@@ -72,14 +101,14 @@ export function WaterBalanceBarsView({
               );
             })}
             <line
-              x1={0}
+              x1={plotLeft}
               x2={440}
               y1={baseline + 0.5}
               y2={baseline + 0.5}
               className="stroke-axis-line"
               strokeWidth={baselineStroke}
             />
-            <text x={0} y={127} className="fill-muted">
+            <text x={plotLeft} y={127} className="fill-muted">
               {formatShortDate(first.date)}
             </text>
             <text x={440} y={127} textAnchor="end" className="fill-muted">
