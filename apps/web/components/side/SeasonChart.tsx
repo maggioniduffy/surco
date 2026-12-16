@@ -111,7 +111,7 @@ export function SeasonChartView({
                 x2={x(selected.day)}
                 y1={0}
                 y2={chartBottom}
-                className="stroke-water"
+                className="stroke-season-selection"
                 strokeWidth={ruleStroke}
               />
             )}
@@ -123,7 +123,7 @@ export function SeasonChartView({
                 r={p === selected ? selectedRadius : dotRadius}
                 className={
                   p === selected
-                    ? "fill-water stroke-ink"
+                    ? "fill-season-selection stroke-ground"
                     : "fill-ground stroke-ink"
                 }
                 strokeWidth={dotStroke}

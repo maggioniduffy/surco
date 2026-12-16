@@ -76,7 +76,7 @@ export function WaterBalanceBarsView({
               x2={440}
               y1={baseline + 0.5}
               y2={baseline + 0.5}
-              className="stroke-line"
+              className="stroke-axis-line"
               strokeWidth={baselineStroke}
             />
             <text x={0} y={127} className="fill-muted">

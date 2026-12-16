@@ -3,6 +3,19 @@
 @import "../../../docs/design/tokens.css";
 
 @theme {
+  --color-ground: #f5f7f3;
+  --color-map: #cdd8cc;
+  --color-ink: #142219;
+  --color-muted: #405345;
+  --color-water: #175f7c;
+  --color-band: #aebdac;
+  --color-tick-idle: #587369;
+  --color-tick-cloud: #79897e;
+  --color-axis-line: #718275;
+  --color-season-selection: #103e54;
+  --color-map-edge: #617364;
+  --spacing-map-outline: 1px;
+
   --color-on-water: #ffffff;
   --color-field-ring: rgba(30, 43, 34, 0.26);
   --color-field-outline: rgba(30, 43, 34, 0.35);
@@ -81,6 +94,13 @@
 @utility font-stretch-headline {
   font-stretch: var(--font-stretch-headline);
   font-variation-settings: "wdth" 88;
+}
+
+@layer components {
+  /* The tile canvas covers the panel fill once the map loads. */
+  .bg-map {
+    outline: var(--spacing-map-outline) solid var(--color-map-edge);
+  }
 }
 
 @layer base {
