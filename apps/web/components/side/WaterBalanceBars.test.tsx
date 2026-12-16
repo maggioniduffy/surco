@@ -37,7 +37,7 @@ test("weekly gaps leave the other bar visible and the tooltip distinguishes zero
   );
   const chart = screen.getByRole("img");
   expect(chart.querySelectorAll("rect")).toHaveLength(1);
-  expect(screen.queryByText(/Shortfall since/)).toBeNull();
+  expect(screen.queryByText(/Estimated shortfall since/)).toBeNull();
   vi.spyOn(chart, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, 0, 476, 130),
   );

@@ -176,6 +176,7 @@ test("metrics show the latest estimates, units and missing values", () => {
   screen.getByText("0.63");
   screen.getByText("0.28");
   screen.getByText("Water need per day, estimated");
+  screen.getByText("Rain, last 7 days, estimated");
   const values = screen.getAllByRole("definition");
   expect(values[2]?.textContent).toBe("5.5 mm, 55 m³/ha");
   expect(values[3]?.textContent).toBe("3 mm");
@@ -218,7 +219,7 @@ test("eight weeks show paired bars and the supplied shortfall", () => {
       water={{ weekly, shortfall_since: "2026-10-23", total_shortfall_mm: 112 }}
     />,
   );
-  screen.getByText("Shortfall since Oct 23: 112 mm");
+  screen.getByText("Estimated shortfall since Oct 23: 112 mm");
   within(screen.getByRole("img")).getByText("Oct 23");
   within(screen.getByRole("img")).getByText("Dec 11");
   const svg = screen.getByRole("img", { name: copy.waterTitle });

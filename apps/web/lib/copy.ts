@@ -125,7 +125,7 @@ export const copy = {
   vegetation: "Vegetation (NDVI)",
   moisture: "Canopy moisture (NDMI)",
   waterNeed: "Water need per day, estimated",
-  rainLastWeek: "Rain, last 7 days",
+  rainLastWeek: "Rain, last 7 days, estimated",
   millimeters: "mm",
   axisName: { ndvi: "NDVI", ndmi: "NDMI" },
   volumePerHectare: "m³/ha",
@@ -141,7 +141,7 @@ export const copy = {
   cropNeed: "Crop need, estimated",
   rain: "Rain",
   shortfall: (date: string, mm: number) =>
-    `Shortfall since ${formatShortDate(date)}: ${mm} mm`,
+    `Estimated shortfall since ${formatShortDate(date)}: ${mm} mm`,
   setAlert: "Set a dryness alert",
   alertWhen: "Alert me when",
   alertOptions: {
