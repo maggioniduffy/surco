@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { copy, formatDate, formatMonth } from "../../lib/copy";
 import { latestClearDate, useFieldStore } from "../../lib/store";
 import {
@@ -59,13 +59,16 @@ export function DateScrubberView({
   if (!visibleTicks)
     return <ObservationState state={state} onRetry={onRetry} />;
 
-  // Reserve one minimum tick on each side for focus. Shrink only the gaps
-  // before scrolling, keeping the labels on exactly the same flex grid.
+  // Both rows reserve the same focus margins. Desktop gaps take a fifth of
+  // each slot, while narrow layouts keep scrollable, touch-friendly ticks.
   const gap = "var(--spacing-segment-gap)";
   const free = `100cqw - ${2 * (ticks.length + 2)} * ${gap}`;
   const rowStyle = {
-    gap: `clamp(${gap} / 2, (${free}) / ${Math.max(1, ticks.length - 1)}, ${gap})`,
-  };
+    "--narrow-gap": `clamp(${gap} / 2, (${free}) / ${Math.max(1, ticks.length - 1)}, ${gap})`,
+    "--desktop-gap": `min(${gap}, 20% / ${ticks.length})`,
+  } as CSSProperties;
+  const rowLayout =
+    "mx-[calc(2*var(--spacing-segment-gap))] flex gap-(--narrow-gap) split:mr-block split:grid split:grid-flow-col split:auto-cols-fr split:gap-(--desktop-gap)";
 
   return (
     <section className="min-w-0">
@@ -85,7 +88,7 @@ export function DateScrubberView({
         <fieldset
           aria-label={copy.images}
           style={rowStyle}
-          className="mx-[calc(2*var(--spacing-segment-gap))] flex h-[calc(4*var(--spacing-inner)+var(--spacing-segment-gap))] items-end pt-inner box-content"
+          className={`${rowLayout} h-[calc(4*var(--spacing-inner)+var(--spacing-segment-gap))] items-end pt-inner box-content`}
         >
           {ticks.map((row) => {
             const date = row.obs_date;
@@ -107,7 +110,7 @@ export function DateScrubberView({
                 aria-pressed={pressed}
                 tabIndex={pressed ? 0 : -1}
                 className={[
-                  "relative min-w-[calc(2*var(--spacing-segment-gap))] flex-1 origin-bottom rounded-tick",
+                  "relative min-w-[calc(2*var(--spacing-segment-gap))] flex-1 split:min-w-0 origin-bottom rounded-tick",
                   "motion-safe:transition-transform motion-safe:duration-(--duration-tick) motion-safe:ease-tick motion-safe:enabled:hover:scale-y-(--scale-tick)",
                   !row.usable
                     ? "h-[calc(5*var(--spacing-segment-gap))] border-[length:calc(var(--spacing-track)/2)] border-tick-cloud"
@@ -148,12 +151,12 @@ export function DateScrubberView({
         <div
           aria-hidden="true"
           style={rowStyle}
-          className="mx-[calc(2*var(--spacing-segment-gap))] flex pt-inner text-caption text-muted"
+          className={`${rowLayout} pt-inner text-caption text-muted`}
         >
           {ticks.map((row, index) => (
             <div
               key={row.obs_date}
-              className="min-w-[calc(2*var(--spacing-segment-gap))] flex-1"
+              className="min-w-[calc(2*var(--spacing-segment-gap))] flex-1 split:min-w-0"
             >
               {row.obs_date.slice(0, 7) !==
                 ticks[index - 1]?.obs_date.slice(0, 7) && (

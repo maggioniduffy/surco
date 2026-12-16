@@ -43,8 +43,16 @@
   --radius-tick: 4px;
   --radius-bar: 3px;
   --breakpoint-sm: 640px;
-  /* Map min + column gap + side min + page padding: the columns sit side by side. */
+  /* Start the desktop layout where the original columns would sit side by side. */
   --breakpoint-split: 1084px;
+  /* Four metrics fit in one row at this width. */
+  --breakpoint-wide: 1360px;
+  --container-dashboard: 1760px;
+  --spacing-dashboard-height: min(100dvh, 1000px);
+  --spacing-dashboard-gap: clamp(16px, 8dvh - 42px, var(--spacing-block));
+  --flex-desktop-map: 1 1 440px;
+  --flex-desktop-insights: 1 1 540px;
+  --grid-template-columns-charts: minmax(0, 4fr) minmax(0, 3fr);
   --container-page: 1360px;
   --container-side: 500px;
   --container-body: 44ch;

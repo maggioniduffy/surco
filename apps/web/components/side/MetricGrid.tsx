@@ -44,7 +44,7 @@ export function MetricGridView({
   return (
     <dl
       aria-busy={loading}
-      className="grid grid-cols-2 gap-[calc(2*var(--spacing-inner))]"
+      className="grid grid-cols-2 gap-[calc(2*var(--spacing-inner))] wide:grid-cols-4"
     >
       {metrics.map(({ label, value, unit }) => (
         <div key={label}>

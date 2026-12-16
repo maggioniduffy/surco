@@ -54,6 +54,7 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · DateScrubber on narrow columns: plain horizontal scroll that starts at the selected date, no paging buttons · user choice, nothing the design doesn't show · accepted
 - 2026-12-15 · Page title "Surco" via Next metadata (copy.ts brand string) · WCAG page title; copy.md lists no title · accepted (user)
 - 2026-12-15 · From 1084px wide (columns side by side) the footer sits under the DateScrubber in the map column instead of its own row; narrow layouts keep it last · removes a needless page scroll; departs from docs/design (scrubber was last in the column) · accepted (user)
+- 2026-12-15 · Desktop (>=1084px wide) fits the window height: viewport-based spacing, map flexes down to 420px, the two charts sit side by side, four metrics per row from 1360px, scrubber ticks shrink to fit (no horizontal scroll); pages scroll only on mobile, narrow or short (<~720px) windows · user: "the content should adjust automatically and only scroll on mobiel or small screens"; departs from docs/design layout · accepted (user)
 
 ## Session log
 
