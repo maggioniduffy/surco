@@ -25,7 +25,7 @@ Replace the map placeholder with the signature NDVI grain map. `docs/design/grai
 - [x] Loading, empty, error and cloudy-date states for the map, per `components.md` and `grain-field.md`.
 - [x] No-WebGL fallback exactly as `grain-field.md` specifies.
 - [x] Legend (the NDVI ramp, the one allowed gradient) per the tokens and `components.md`.
-- [ ] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
+- [x] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
 - [x] Progress screenshots in `docs/progress/phase-06/`.
 
 ## Acceptance criteria
@@ -64,3 +64,10 @@ Pointer interaction, animation, 3D, other layers, water balance.
 
 - 2026-12-15 — Before implementation, 5 new tests failed and the existing 13 map tests passed. After implementation all 18 map tests passed. The full web suite passed (62 tests) and web lint passed.
 - Pending with the stack stopped: real Pivot screenshots, adjacent-date network check, idle frame count, no-WebGL screenshot, design review and full project check.
+
+## Close-out (2026-12-15)
+
+- Design review (Codex worker, read-only) with taste-skill 2.5.1, design-taste-frontend v2, ui-ux-pro-max (+CLI), ui-ux-pro-max design (no applicable work), design-critique, accessibility-review, ux-copy, frontend-design; dataviz run by the parent. Score 7.9/10, no blockers. The one departure (attribution clipped, low contrast) is fixed; the user approved the improvements listed in STATUS.md decisions.
+- Live acceptance at b552b15: idle 0 redraws / 0 renders in 5 s, one redraw after a date change; neighbour grid prefetched 14.9 s before the move with no second request; no-WebGL fallback renders and the scrubber keyboard still works; attribution links present; irrigated circle distinct (Nov 2 dense green, Dec 7 sparse gold).
+- `make check` green after the review fixes: 75 web tests, 28 backend tests, lint, mypy, production build.
+- Screenshots in docs/progress/phase-06/.

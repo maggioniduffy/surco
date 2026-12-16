@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 06 grain field (in progress)
+**Current phase:** 07 water balance (not started)
 
 ## Phases
 
@@ -10,7 +10,7 @@
 - [x] 03 backend: FastAPI, backfill, daily job, grid endpoint (`03-backend.md`)
 - [x] 04 design foundation: tokens, font, primitives (`04-design-foundation.md`)
 - [x] 05 frontend: field dashboard (`05-frontend.md`)
-- [ ] 06 grain field: NDVI grain map on MapLibre (`06-grain-field.md`)
+- [x] 06 grain field: NDVI grain map on MapLibre (`06-grain-field.md`)
 - [ ] 07 water balance: ET0, Kc, ETc, stress, alerts (`07-water-balance.md`)
 - [ ] 08 deploy: $0 hosting, CronJob, monitoring (`08-deploy.md`)
 - [ ] 09 polish: a11y, performance, visual check, README (`09-polish.md`)
@@ -56,6 +56,7 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · From 1084px wide (columns side by side) the footer sits under the DateScrubber in the map column instead of its own row; narrow layouts keep it last · removes a needless page scroll; departs from docs/design (scrubber was last in the column) · accepted (user)
 - 2026-12-15 · Desktop (>=1084px wide) fits the window height: viewport-based spacing, map flexes down to 420px, the two charts sit side by side, four metrics per row from 1360px, scrubber ticks shrink to fit (no horizontal scroll); pages scroll only on mobile, narrow or short (<~720px) windows · user: "the content should adjust automatically and only scroll on mobiel or small screens"; departs from docs/design layout · accepted (user)
 - 2026-12-15 · Higher contrast via app @theme overrides: ground #F5F7F3, map #CDD8CC with a #617364 1px outline, band #AEBDAC, ticks #587369/#79897E, axis-line #718275, ink/muted/water darkened (data marks >=3:1, text >=4.5:1) · user: "contraste more the data vs the background", "map/bg contrast is hard"; departs from docs/design tokens · accepted (user)
+- 2026-12-15 · Phase 06 review fixes: map panel back to #E3E8E1 with the #617364 outline (mid NDVI grain readability, dataviz check); date loading caption separate from backfill copy; attribution inset; legend space reserved in camera fit; scrubber 44px tap targets; season chart y axis (NDVI [0,1], NDMI [-0.4,0.6]) with hover tooltip and off-scale carets; water bars mm axis · user-approved departures from docs/design ("Date loading message", "Bigger phone tap targets", "Legend clear of the field", "Chart hover + off-scale mark", "Lighten map panel", "the Y axis has no names in neither graphic") · accepted (user)
 
 ## Session log
 
@@ -67,3 +68,4 @@ Format: `YYYY-MM-DD · phase · what was done · next step`
 - 2026-12-15 · 03 backend · Codex worker ctx_fb173bfeefd7: pivot via POST /fields → done, 530 observations (271 usable) and 1,264 weather rows, unchanged after two daily runs; /grid 8.95 s cold vs 0.012 s cached; 27 tests and `make check` green; first backfill hung on a dead STAC socket, fixed with timeouts and retries · phase 04 on hold per user
 - 2026-12-15 · 04 design foundation · Codex worker ctx_7d7bb789803c (+ follow-up ctx_178406fd12b9 for the 4px segment gap): tokens.css imported directly, app @theme extensions, Instrument Sans via next/font, PillButton and SegmentedControl with 2 tests RED→GREEN, /_primitives 200 dev / 404 prod, 11/11 contrast pairs pass AA (min 4.56:1), no raw hex/px outside @theme, `make check` green, screenshots in docs/progress/phase-04/ · start phase 05
 - 2026-12-15 · 05 frontend · Codex workers T1 ctx_556596b50e9d (foundation), T2 ctx_fd7ef91c2751 and T3 ctx_d5c2446f9565 in parallel (map side / side column), T4 ctx_bfd33eb82fee plus follow-ups (fixes, /_states, Playwright, native scrubber scroll, disabled opacity, page title, background polling): `make check` green (56→57 web, 27 backend tests), e2e happy path passed in 1.2 h after a fix, design review found no departures, screenshots in docs/progress/phase-05/; open: backfill LookupError on delete mid-run (phase 03 code), user's .env basemap placeholder · start phase 06
+- 2026-12-15 · 06 grain field · Codex workers: grain ctx_03c8bc840186, contrast ctx_7910591472ba, review ctx_ba9e8bb863c4 (8 design skills + live checks), fixes ctx_1fd8fc6022f7 (map) and ctx_777b2dfbe52b/ctx_8b592cfd4e96/ctx_bf44cfa3ba0f (scrubber, chart axes, strict types); parent ran dataviz. Live: 0 idle redraws, 1 per change, prefetch 14.9 s ahead, no-WebGL fallback OK. `make check` green (75 web, 28 backend). Screenshots in docs/progress/phase-06/ · start phase 07
