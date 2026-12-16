@@ -24,6 +24,7 @@ vi.mock("./MapCanvas", () => ({
 }));
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.restoreAllMocks();
   useFieldStore.setState(useFieldStore.getInitialState());
 });
@@ -283,4 +284,39 @@ test("an uncached grid names the selected date on the map ground", async () => {
   expect(caption.classList.contains("text-muted")).toBe(true);
   expect(caption.classList.contains("bg-surface")).toBe(false);
   expect(screen.queryByText(copy.loading)).toBeNull();
+});
+
+test("idle controls default to map with grain and remember each choice on remount", async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(<FieldMapView {...props} />);
+  screen.getByRole("group", { name: "Base map" });
+  screen.getByRole("button", { name: "Map", pressed: true });
+  const grain = screen.getByRole("button", {
+    name: "NDVI grain",
+    pressed: true,
+  });
+  await user.click(
+    screen.getByRole("button", { name: "Satellite", pressed: false }),
+  );
+  screen.getByText(copy.bare);
+  await user.click(grain);
+  expect(screen.queryByText(copy.bare)).toBeNull();
+  expect(localStorage.getItem("surco.basemap")).toBe("satellite");
+  expect(localStorage.getItem("surco.grain")).toBe("false");
+  unmount();
+  const { rerender } = render(<FieldMapView {...props} />);
+  screen.getByRole("button", { name: "Satellite", pressed: true });
+  expect(screen.queryByText(copy.bare)).toBeNull();
+  await user.click(
+    screen.getByRole("button", { name: "NDVI grain", pressed: false }),
+  );
+  screen.getByText(copy.bare);
+  await user.click(screen.getByRole("button", { name: "Map" }));
+  expect(localStorage.getItem("surco.basemap")).toBe("map");
+  expect(localStorage.getItem("surco.grain")).toBe("true");
+  for (const mode of ["drawing", "naming", "submitting"] as const) {
+    rerender(<FieldMapView {...props} drawMode={mode} />);
+    expect(screen.queryByRole("group", { name: "Base map" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "NDVI grain" })).toBeNull();
+  }
 });

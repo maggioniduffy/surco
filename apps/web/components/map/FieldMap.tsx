@@ -15,7 +15,7 @@ import {
 import { type DrawMode, useFieldStore } from "../../lib/store";
 import { PillButton } from "../ui/PillButton";
 import { type Boundary, validateBoundary } from "./boundary";
-import { MapCanvas } from "./MapCanvas";
+import { type Basemap, MapCanvas } from "./MapCanvas";
 
 export type FieldMapProps = {
   grid?: Grid;
@@ -121,11 +121,34 @@ function DrawControls({
   );
 }
 
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage may be blocked. Keep the choice for this session.
+  }
+}
+
 export function FieldMapView(props: FieldMapProps) {
   const { field, drawMode, status, draft, onDraft, onRetry } = props;
   const idle = drawMode === "idle";
   const submitting = drawMode === "submitting";
   const overlayRef = useRef<HTMLDivElement>(null);
+  const [basemap, setBasemap] = useState<Basemap>("map");
+  const [showGrain, setShowGrain] = useState(true);
+  useEffect(() => {
+    try {
+      setBasemap(
+        localStorage.getItem("surco.basemap") === "satellite"
+          ? "satellite"
+          : "map",
+      );
+      setShowGrain(localStorage.getItem("surco.grain") !== "false");
+    } catch {
+      // Defaults also work without browser storage.
+    }
+  }, []);
+  const satellite = basemap === "satellite";
   const caption =
     idle && status === "loading"
       ? props.loadingDate
@@ -142,6 +165,8 @@ export function FieldMapView(props: FieldMapProps) {
       className="@container absolute inset-0 isolate"
     >
       <MapCanvas
+        basemap={basemap}
+        showGrain={showGrain}
         overlayRef={overlayRef}
         grid={idle && status === "ready" ? props.grid : undefined}
         outline={idle ? field?.geom : submitting ? draft : undefined}
@@ -149,23 +174,65 @@ export function FieldMapView(props: FieldMapProps) {
         draft={draft}
         onDraft={onDraft}
       />
-      {idle && field && (
-        <div className="pointer-events-none absolute inset-x-6 top-5.5 flex flex-col gap-0.5">
-          <span className="wrap-anywhere text-control font-semibold">
-            {field.name}
-          </span>
-          <span className="text-label text-muted">
-            {copy.area(field.area_ha)}
-          </span>
+      {idle && (
+        <div className="pointer-events-none absolute inset-x-6 top-5.5 flex flex-wrap items-start justify-between gap-2">
+          {field && (
+            <div
+              className={`flex min-w-0 flex-col gap-0.5 ${satellite ? "rounded-tick bg-map px-2" : ""}`}
+            >
+              <span className="wrap-anywhere text-control font-semibold">
+                {field.name}
+              </span>
+              <span className="text-label text-muted">
+                {copy.area(field.area_ha)}
+              </span>
+            </div>
+          )}
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            {/* biome-ignore lint/a11y/useSemanticElements: Group pressed buttons outside a form. */}
+            <div
+              role="group"
+              aria-label={copy.basemap}
+              className="pointer-events-auto flex rounded-pill bg-map"
+            >
+              {(["map", "satellite"] as const).map((choice) => (
+                <PillButton
+                  key={choice}
+                  variant={basemap === choice ? "primary" : "ghost"}
+                  className="px-2!"
+                  aria-pressed={basemap === choice}
+                  onClick={() => {
+                    setBasemap(choice);
+                    remember("surco.basemap", choice);
+                  }}
+                >
+                  {choice === "map" ? copy.basemapMap : copy.basemapSatellite}
+                </PillButton>
+              ))}
+            </div>
+            <PillButton
+              variant={showGrain ? "primary" : "secondary"}
+              className="pointer-events-auto px-2!"
+              aria-pressed={showGrain}
+              onClick={() => {
+                setShowGrain(!showGrain);
+                remember("surco.grain", String(!showGrain));
+              }}
+            >
+              {copy.grainToggle}
+            </PillButton>
+          </div>
         </div>
       )}
       {!idle && <DrawControls {...props} />}
       <div
         ref={overlayRef}
-        className="pointer-events-none absolute inset-x-6 bottom-0 pb-22 @xs:pb-16 @xl:pb-5.5"
+        className={`pointer-events-none absolute inset-x-6 bottom-0 ${satellite ? "pb-40 @xs:pb-32 @xl:pb-22" : "pb-22 @xs:pb-16 @xl:pb-5.5"}`}
       >
-        <div className="min-h-map-legend">
-          {idle && status === "ready" && <NdviLegend />}
+        <div
+          className={`min-h-map-legend ${satellite && (caption || (showGrain && status === "ready")) ? "w-fit rounded-tick bg-map p-2" : ""}`}
+        >
+          {idle && showGrain && status === "ready" && <NdviLegend />}
           {caption && (
             <div className="flex flex-wrap items-center gap-inner">
               <p role="status" className="text-label text-muted">

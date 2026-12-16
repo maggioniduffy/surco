@@ -3,7 +3,15 @@ import { useLayoutEffect, useRef } from "react";
 import type { Grid } from "../../lib/api";
 import { decodeGrid, drawGrain } from "./grain-field";
 
-export function Grain({ map, grid }: { map: LibreMap | null; grid: Grid }) {
+export function Grain({
+  map,
+  grid,
+  visible,
+}: {
+  map: LibreMap | null;
+  grid: Grid;
+  visible: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const painted = useRef<Grid | null>(null);
   const source = useRef<CanvasSource | undefined>(undefined);
@@ -41,6 +49,10 @@ export function Grain({ map, grid }: { map: LibreMap | null; grid: Grid }) {
     source.current = map.getSource<CanvasSource>("grain");
   }, [map, grid]);
 
+  useLayoutEffect(() => {
+    map?.setLayoutProperty("grain", "visibility", visible ? "visible" : "none");
+  }, [map, visible]);
+
   useLayoutEffect(
     () => () => {
       source.current = undefined;
@@ -53,7 +65,7 @@ export function Grain({ map, grid }: { map: LibreMap | null; grid: Grid }) {
   return (
     <canvas
       ref={canvas}
-      hidden={!!map}
+      hidden={!!map || !visible}
       tabIndex={-1}
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full bg-map object-contain text-field-ring"

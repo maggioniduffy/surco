@@ -23,7 +23,11 @@ import { PillButton } from "../ui/PillButton";
 import type { Boundary } from "./boundary";
 import { Grain } from "./Grain";
 
+export type Basemap = "map" | "satellite";
+
 type Props = {
+  basemap: Basemap;
+  showGrain: boolean;
   grid?: Grid;
   overlayRef?: RefObject<HTMLDivElement | null>;
   outline?: Boundary | null;
@@ -108,6 +112,8 @@ export function MapCanvas(props: Props) {
 }
 
 function MapInstance({
+  basemap,
+  showGrain,
   grid,
   overlayRef,
   outline,
@@ -175,6 +181,40 @@ function MapInstance({
     const canvas = map.getCanvas();
     canvas.setAttribute("aria-hidden", "true");
     canvas.tabIndex = -1;
+    return () => {
+      canvas.removeAttribute("aria-hidden");
+      canvas.tabIndex = 0;
+    };
+  }, [map, editing]);
+
+  useLayoutEffect(() => {
+    if (!map || basemap !== "satellite") return;
+    map.addSource("satellite", {
+      type: "raster",
+      tiles: [
+        "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
+      ],
+      tileSize: 256,
+      maxzoom: 21,
+      attribution:
+        'EOxCloudless <a href="https://cloudless.eox.at">https://cloudless.eox.at</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025)',
+    });
+    map.addLayer(
+      { id: "satellite", type: "raster", source: "satellite" },
+      map.getLayer("grain")
+        ? "grain"
+        : map.getLayer("field")
+          ? "field"
+          : undefined,
+    );
+    return () => {
+      map.removeLayer("satellite");
+      map.removeSource("satellite");
+    };
+  }, [map, basemap]);
+
+  useLayoutEffect(() => {
+    if (!map || editing || basemap !== "map") return;
     const color = getComputedStyle(map.getContainer())
       .getPropertyValue("--color-map")
       .trim();
@@ -185,14 +225,16 @@ function MapInstance({
         type: "background",
         paint: { "background-color": color, "background-opacity": 0.88 },
       },
-      map.getLayer("grain") ? "grain" : undefined,
+      map.getLayer("grain")
+        ? "grain"
+        : map.getLayer("field")
+          ? "field"
+          : undefined,
     );
     return () => {
-      canvas.removeAttribute("aria-hidden");
-      canvas.tabIndex = 0;
       if (map.getLayer("mute")) map.removeLayer("mute");
     };
-  }, [map, editing]);
+  }, [map, editing, basemap]);
 
   useLayoutEffect(() => {
     if (!map || !outline) return;
@@ -260,7 +302,11 @@ function MapInstance({
     <>
       <div ref={container} className="h-full w-full text-field-outline" />
       {grid && (map || failed || !grid.bounds?.length) && (
-        <Grain grid={grid} map={grid.bounds?.length ? map : null} />
+        <Grain
+          visible={showGrain}
+          grid={grid}
+          map={grid.bounds?.length ? map : null}
+        />
       )}
       {failed && !grid && editing && (
         <div

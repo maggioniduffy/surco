@@ -9,6 +9,10 @@ const { fitBounds, remove, on, off } = vi.hoisted(() => ({
   off: vi.fn(),
   remove: vi.fn(),
 }));
+const defaults = { basemap: "map", showGrain: true } as const;
+const layers: string[] = [];
+const removeSource = vi.fn();
+const setLayoutProperty = vi.fn();
 const play = vi.fn(),
   pause = vi.fn(),
   addSource = vi.fn(),
@@ -24,6 +28,7 @@ vi.mock("maplibre-gl", () => ({
     dragRotate = this.dragPan;
     doubleClickZoom = this.dragPan;
     constructor(private options: { container: HTMLDivElement }) {
+      layers.length = 0;
       init(options);
       options.container.append(this.canvas);
     }
@@ -41,7 +46,15 @@ vi.mock("maplibre-gl", () => ({
     on = on;
     off = off;
     addSource = addSource;
-    addLayer = addLayer;
+    addLayer = (layer: { id: string }, before?: string) => {
+      addLayer(layer, before);
+      layers.splice(
+        before ? layers.indexOf(before) : layers.length,
+        0,
+        layer.id,
+      );
+    };
+    setLayoutProperty = setLayoutProperty;
     getSource = () => ({
       play,
       pause,
@@ -49,9 +62,9 @@ vi.mock("maplibre-gl", () => ({
       setData: vi.fn(),
       updateData: vi.fn(),
     });
-    getLayer = vi.fn();
-    removeLayer = vi.fn();
-    removeSource = vi.fn();
+    getLayer = (id: string) => layers.find((layer) => layer === id);
+    removeLayer = (id: string) => layers.splice(layers.indexOf(id), 1);
+    removeSource = removeSource;
     moveLayer = vi.fn();
     fitBounds = fitBounds;
     remove = remove;
@@ -66,7 +79,7 @@ test("MapLibre mounts once, fits the field, accepts polygon clicks through the r
     },
   );
   const onDraft = vi.fn();
-  const props = { onDraft, draft: null };
+  const props = { ...defaults, onDraft, draft: null };
   const { container, rerender, unmount } = render(
     <MapCanvas
       {...props}
@@ -166,6 +179,7 @@ test("refits the outline after the map column narrows and releases the listener"
   vi.clearAllMocks();
   const { unmount } = render(
     <MapCanvas
+      {...defaults}
       editing={false}
       draft={null}
       onDraft={vi.fn()}
@@ -209,7 +223,7 @@ const grid: import("../../lib/api").Grid = {
     [0, 0],
   ],
 };
-const props = { editing: false, draft: null, onDraft: vi.fn() };
+const props = { ...defaults, editing: false, draft: null, onDraft: vi.fn() };
 test("static source refreshes once per changed grid, never on idle rerenders", async () => {
   vi.clearAllMocks();
   vi.stubGlobal(
@@ -246,7 +260,9 @@ test("failed WebGL initialization displays the same grain canvas without map err
   init.mockImplementationOnce(() => {
     throw Error("No WebGL2");
   });
-  const { container, unmount } = render(<MapCanvas {...props} grid={grid} />);
+  const { container, rerender, unmount } = render(
+    <MapCanvas {...props} grid={grid} />,
+  );
   try {
     await waitFor(() =>
       expect(container.querySelector("canvas:not([hidden])")).toBeInstanceOf(
@@ -255,6 +271,8 @@ test("failed WebGL initialization displays the same grain canvas without map err
     );
     expect(draw.mock.calls[0]?.[0]).toBe(container.querySelector("canvas"));
     expect(container.querySelector('[role="alert"]')).toBeNull();
+    rerender(<MapCanvas {...props} grid={grid} showGrain={false} />);
+    expect(container.querySelector("canvas")?.hidden).toBe(true);
   } finally {
     unmount();
   }
@@ -335,3 +353,68 @@ test.each([85, 127, 151])(
     }
   },
 );
+
+test("satellite replaces the wash below late grain and the outline, then releases its credit", async () => {
+  const { rerender, unmount } = mountMap();
+  const outline = { type: "Polygon" as const, coordinates: [grid.bounds] };
+  try {
+    await waitFor(() => expect(layers).toEqual(["mute", "field"]));
+    rerender(<MapCanvas {...props} outline={outline} basemap="satellite" />);
+    expect(layers).toEqual(["satellite", "field"]);
+    const source = addSource.mock.calls.find(([id]) => id === "satellite")?.[1];
+    expect(source).toMatchObject({
+      type: "raster",
+      tileSize: 256,
+      maxzoom: 21,
+      tiles: [
+        "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
+      ],
+    });
+    expect(source.attribution.replace(/<[^>]+>/g, "")).toBe(
+      "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)",
+    );
+    rerender(
+      <MapCanvas
+        {...props}
+        outline={outline}
+        grid={grid}
+        basemap="satellite"
+      />,
+    );
+    expect(layers).toEqual(["satellite", "grain", "field"]);
+    rerender(<MapCanvas {...props} outline={outline} grid={grid} />);
+    expect(layers).toEqual(["mute", "grain", "field"]);
+    expect(removeSource).toHaveBeenCalledWith("satellite");
+    rerender(
+      <MapCanvas
+        {...props}
+        outline={outline}
+        grid={grid}
+        basemap="satellite"
+      />,
+    );
+    expect(layers).toEqual(["satellite", "grain", "field"]);
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("grain visibility changes without repainting the grid", async () => {
+  const { rerender, unmount } = mountMap();
+  try {
+    await waitFor(() => expect(fitBounds).toHaveBeenCalledOnce());
+    for (const visible of [false, true]) {
+      rerender(<MapCanvas {...props} grid={grid} showGrain={visible} />);
+      expect(setLayoutProperty).toHaveBeenLastCalledWith(
+        "grain",
+        "visibility",
+        visible ? "visible" : "none",
+      );
+    }
+    expect(draw).toHaveBeenCalledOnce();
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});

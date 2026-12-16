@@ -50,6 +50,8 @@ Pointer interaction, animation, 3D, other layers, water balance.
 
 ## Verified
 
+- 2026-12-15 — [EOX WMTS capabilities](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) list `s2cloudless-2025_3857` with matrix set `g` (Web Mercator, zooms 0–21). The HTTPS template is `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg` (row before column). Córdoba (−63.9, −32.0), `12/2432/1320.jpg`, returned HTTP 200, `image/jpeg`, 256×256. [License and attribution](https://cloudless.eox.at/documentation/license).
+
 - 2026-12-15 — Installed MapLibre GL JS 6.22.0. With `animate: false`, call `play()` then immediately `pause()`. The former schedules repaint and the latter prepares the texture before clearing the playing flag. See [CanvasSource](https://maplibre.org/maplibre-gl-js/docs/API/classes/CanvasSource/) and [6.22.0 implementation](https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/src/source/canvas_source.ts).
 - 2026-12-15 — [MapLibre 6.22.0 Map](https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/src/ui/map.ts) requests a WebGL2 context and throws GPUInitializationError when unavailable. Handle map initialization failure without allocating a second context.
 - 2026-12-15 — [OpenFreeMap terms](https://openfreemap.org/tos/) and [attribution](https://openfreemap.org/#attribution). Public interactive use is free without a key. Keep MapLibre’s built-in source attribution for OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Avoid automated collection, mock tiles in tests. Verified [Positron](https://tiles.openfreemap.org/styles/positron) returns a version 8 style with the openmaptiles vector source.
