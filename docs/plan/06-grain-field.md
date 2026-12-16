@@ -26,7 +26,7 @@ Replace the map placeholder with the signature NDVI grain map. `docs/design/grai
 - [x] No-WebGL fallback exactly as `grain-field.md` specifies.
 - [x] Legend (the NDVI ramp, the one allowed gradient) per the tokens and `components.md`.
 - [ ] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
-- [ ] Progress screenshots in `docs/progress/phase-06/`.
+- [x] Progress screenshots in `docs/progress/phase-06/`.
 
 ## Acceptance criteria
 
