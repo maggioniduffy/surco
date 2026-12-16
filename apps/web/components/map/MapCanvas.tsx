@@ -16,11 +16,14 @@ import {
   TerraDrawSelectMode,
 } from "terra-draw";
 import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
+import type { Grid } from "../../lib/api";
 import { copy } from "../../lib/copy";
 import { PillButton } from "../ui/PillButton";
 import type { Boundary } from "./boundary";
+import { Grain } from "./Grain";
 
 type Props = {
+  grid?: Grid;
   outline?: Boundary | null;
   editing: boolean;
   draft: Boundary | null;
@@ -103,6 +106,7 @@ export function MapCanvas(props: Props) {
 }
 
 function MapInstance({
+  grid,
   outline,
   editing,
   draft,
@@ -138,7 +142,7 @@ function MapInstance({
           "https://tiles.openfreemap.org/styles/positron",
         center: [-64.18, -31.42],
         zoom: 9,
-        attributionControl: { compact: true },
+        attributionControl: { compact: false },
       });
       instance = view;
       let ready = false;
@@ -162,6 +166,30 @@ function MapInstance({
       instance?.remove();
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!map || editing) return;
+    const canvas = map.getCanvas();
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.tabIndex = -1;
+    const color = getComputedStyle(map.getContainer())
+      .getPropertyValue("--color-map")
+      .trim();
+    // A cached grid can mount before this parent layout effect.
+    map.addLayer(
+      {
+        id: "mute",
+        type: "background",
+        paint: { "background-color": color, "background-opacity": 0.88 },
+      },
+      map.getLayer("grain") ? "grain" : undefined,
+    );
+    return () => {
+      canvas.removeAttribute("aria-hidden");
+      canvas.tabIndex = 0;
+      if (map.getLayer("mute")) map.removeLayer("mute");
+    };
+  }, [map, editing]);
 
   useLayoutEffect(() => {
     if (!map || !outline) return;
@@ -226,7 +254,10 @@ function MapInstance({
   return (
     <>
       <div ref={container} className="h-full w-full text-field-outline" />
-      {failed && (
+      {grid && (map || failed || !grid.bounds?.length) && (
+        <Grain grid={grid} map={grid.bounds?.length ? map : null} />
+      )}
+      {failed && !grid && editing && (
         <div
           role="alert"
           className="absolute inset-x-6 top-1/2 flex flex-wrap items-center gap-inner"

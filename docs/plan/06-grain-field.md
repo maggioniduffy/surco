@@ -12,19 +12,19 @@ Replace the map placeholder with the signature NDVI grain map. `docs/design/grai
 
 ## Tasks
 
-- [ ] **Verify before coding** (record under Verified):
-  - [ ] how to refresh a non-animated MapLibre canvas source after redrawing (`animate: false` plus the documented repaint/update call for the installed MapLibre version);
-  - [ ] OpenFreeMap terms of use and attribution requirements, and the style URL for a muted basemap;
-  - [ ] the MapLibre version and how it detects WebGL support.
-- [ ] Bring `grain-field.ts` into `apps/web/src/map/` unchanged in behaviour. Adapt only types and imports; strip any pointer or animation code paths the handoff says to drop. Record any diff from the reference.
-- [ ] MapLibre map with the muted basemap, attribution per the OpenFreeMap terms, and the camera fitted to the field.
-- [ ] Canvas source placed at the coordinates and with the wiring `grain-field.md` describes. Draw from the `/grid` response.
-- [ ] Field outline layer styled per `grain-field.md` and the tokens.
-- [ ] Redraw on date change or data change only; no render loop.
-- [ ] Prefetch the `/grid` responses for the neighbouring usable dates (previous and next) and keep a small LRU.
-- [ ] Loading, empty, error and cloudy-date states for the map, per `components.md` and `grain-field.md`.
-- [ ] No-WebGL fallback exactly as `grain-field.md` specifies.
-- [ ] Legend (the NDVI ramp, the one allowed gradient) per the tokens and `components.md`.
+- [x] **Verify before coding** (record under Verified):
+  - [x] how to refresh a non-animated MapLibre canvas source after redrawing (`animate: false` plus the documented repaint/update call for the installed MapLibre version);
+  - [x] OpenFreeMap terms of use and attribution requirements, and the style URL for a muted basemap;
+  - [x] the MapLibre version and how it detects WebGL support.
+- [x] Bring `grain-field.ts` into `apps/web/src/map/` unchanged in behaviour. Adapt only types and imports; strip any pointer or animation code paths the handoff says to drop. Record any diff from the reference.
+- [x] MapLibre map with the muted basemap, attribution per the OpenFreeMap terms, and the camera fitted to the field.
+- [x] Canvas source placed at the coordinates and with the wiring `grain-field.md` describes. Draw from the `/grid` response.
+- [x] Field outline layer styled per `grain-field.md` and the tokens.
+- [x] Redraw on date change or data change only; no render loop.
+- [x] Prefetch the `/grid` responses for the neighbouring usable dates (previous and next) and keep a small LRU.
+- [x] Loading, empty, error and cloudy-date states for the map, per `components.md` and `grain-field.md`.
+- [x] No-WebGL fallback exactly as `grain-field.md` specifies.
+- [x] Legend (the NDVI ramp, the one allowed gradient) per the tokens and `components.md`.
 - [ ] Review pass with the design skills `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max` and `ui-ux-pro-max:design`: report the findings, then fix only what departs from `docs/design/`, and ask before any other change.
 - [ ] Progress screenshots in `docs/progress/phase-06/`.
 
@@ -50,4 +50,17 @@ Pointer interaction, animation, 3D, other layers, water balance.
 
 ## Verified
 
-_(empty: canvas source refresh method, OpenFreeMap terms/style URL/attribution, MapLibre version, WebGL detection)_
+- 2026-12-15 — Installed MapLibre GL JS 6.22.0. With `animate: false`, call `play()` then immediately `pause()`. The former schedules repaint and the latter prepares the texture before clearing the playing flag. See [CanvasSource](https://maplibre.org/maplibre-gl-js/docs/API/classes/CanvasSource/) and [6.22.0 implementation](https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/src/source/canvas_source.ts).
+- 2026-12-15 — [MapLibre 6.22.0 Map](https://github.com/maplibre/maplibre-gl-js/blob/v6.22.0/src/ui/map.ts) requests a WebGL2 context and throws GPUInitializationError when unavailable. Handle map initialization failure without allocating a second context.
+- 2026-12-15 — [OpenFreeMap terms](https://openfreemap.org/tos/) and [attribution](https://openfreemap.org/#attribution). Public interactive use is free without a key. Keep MapLibre’s built-in source attribution for OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Avoid automated collection, mock tiles in tests. Verified [Positron](https://tiles.openfreemap.org/styles/positron) returns a version 8 style with the openmaptiles vector source.
+
+## Implementation notes
+
+- The renderer lives in `apps/web/components/map/grain-field.ts`. It reads the five NDVI stops and ring colour from the theme instead of literal values. Strict indexed-access guards and formatting are the other differences from the reference. Grid decoding, jitter, buckets, density, sizing and DPR cap are unchanged.
+- The map uses the existing style URL, a translucent map-colour layer below the grain, and the existing token-based outline. The canvas stays hidden while MapLibre uses it and becomes the plain field view without WebGL or bounds.
+- Only usable dates enter the query window. The selected grid loads first, then the previous and next grids share its query options. Inactive grids expire after one minute. A failed grid retries independently of backfill.
+
+## Checks
+
+- 2026-12-15 — Before implementation, 5 new tests failed and the existing 13 map tests passed. After implementation all 18 map tests passed. The full web suite passed (62 tests) and web lint passed.
+- Pending with the stack stopped: real Pivot screenshots, adjacent-date network check, idle frame count, no-WebGL screenshot, design review and full project check.

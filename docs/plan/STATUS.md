@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 06 grain field (not started)
+**Current phase:** 06 grain field (in progress)
 
 ## Phases
 
@@ -55,6 +55,7 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · Page title "Surco" via Next metadata (copy.ts brand string) · WCAG page title; copy.md lists no title · accepted (user)
 - 2026-12-15 · From 1084px wide (columns side by side) the footer sits under the DateScrubber in the map column instead of its own row; narrow layouts keep it last · removes a needless page scroll; departs from docs/design (scrubber was last in the column) · accepted (user)
 - 2026-12-15 · Desktop (>=1084px wide) fits the window height: viewport-based spacing, map flexes down to 420px, the two charts sit side by side, four metrics per row from 1360px, scrubber ticks shrink to fit (no horizontal scroll); pages scroll only on mobile, narrow or short (<~720px) windows · user: "the content should adjust automatically and only scroll on mobiel or small screens"; departs from docs/design layout · accepted (user)
+- 2026-12-15 · Higher contrast via app @theme overrides: ground #F5F7F3, map #CDD8CC with a #617364 1px outline, band #AEBDAC, ticks #587369/#79897E, axis-line #718275, ink/muted/water darkened (data marks >=3:1, text >=4.5:1) · user: "contraste more the data vs the background", "map/bg contrast is hard"; departs from docs/design tokens · accepted (user)
 
 ## Session log
 

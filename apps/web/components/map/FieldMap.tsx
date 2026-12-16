@@ -2,21 +2,23 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { api, type Field, type NewField } from "../../lib/api";
+import { api, type Field, type Grid, type NewField } from "../../lib/api";
 import { copy } from "../../lib/copy";
 import {
   queryKeys,
   useCreateField,
   useField,
   useFields,
+  useGrid,
   useObservations,
 } from "../../lib/queries";
-import { type DrawMode, latestClearDate, useFieldStore } from "../../lib/store";
+import { type DrawMode, useFieldStore } from "../../lib/store";
 import { PillButton } from "../ui/PillButton";
 import { type Boundary, validateBoundary } from "./boundary";
 import { MapCanvas } from "./MapCanvas";
 
 export type FieldMapProps = {
+  grid?: Grid;
   field?: Pick<Field, "name" | "area_ha" | "geom">;
   status: "empty" | "loading" | "noImage" | "error" | "ready";
   drawMode: DrawMode;
@@ -136,6 +138,7 @@ export function FieldMapView(props: FieldMapProps) {
       className="@container absolute inset-0 isolate"
     >
       <MapCanvas
+        grid={idle && status === "ready" ? props.grid : undefined}
         outline={idle ? field?.geom : submitting ? draft : undefined}
         editing={!idle && !submitting}
         draft={draft}
@@ -205,6 +208,19 @@ export function FieldMap({ fieldId }: { fieldId: string | null }) {
       onError: () => setDrawMode("naming"),
     });
   }
+  const dates =
+    images.data
+      ?.filter((row) => row.usable)
+      .map((row) => row.obs_date)
+      .sort() ?? [];
+  const date = selectedDate ?? dates.at(-1) ?? null;
+  const grid = useGrid(
+    drawMode === "idle" && field.data?.backfill_status === "done"
+      ? fieldId
+      : null,
+    date,
+    dates,
+  );
   function status(): FieldMapProps["status"] {
     if (!fieldId) return "empty";
     if (retry.isPending && retry.variables === fieldId) return "loading";
@@ -213,12 +229,15 @@ export function FieldMap({ fieldId }: { fieldId: string | null }) {
     if (field.data?.backfill_status !== "done") return "loading";
     if (images.isError) return "error";
     if (!images.data) return "loading";
-    return selectedDate || latestClearDate(images.data) ? "ready" : "noImage";
+    if (!date || !dates.includes(date)) return "noImage";
+    if (grid.isError) return "error";
+    return grid.data ? "ready" : "loading";
   }
   return (
     <FieldMapView
       field={field.data ?? fields.data?.find((item) => item.id === fieldId)}
       status={status()}
+      grid={grid.data}
       drawMode={drawMode}
       draft={draft}
       onDraft={(geom) => {
@@ -229,7 +248,11 @@ export function FieldMap({ fieldId }: { fieldId: string | null }) {
       onCancel={reset}
       onSubmit={submit}
       onRetry={() => {
-        if (fieldId) retry.mutate(fieldId);
+        if (field.isError) void field.refetch();
+        else if (fieldId && field.data?.backfill_status === "failed")
+          retry.mutate(fieldId);
+        else if (images.isError) void images.refetch();
+        else if (grid.isError) void grid.refetch();
       }}
     />
   );

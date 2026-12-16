@@ -8,6 +8,12 @@ const { fitBounds, remove, on, off } = vi.hoisted(() => ({
   off: vi.fn(),
   remove: vi.fn(),
 }));
+const play = vi.fn(),
+  pause = vi.fn(),
+  addSource = vi.fn(),
+  init = vi.fn();
+const draw = vi.hoisted(() => vi.fn());
+vi.mock("./grain-field", () => ({ drawGrain: draw, decodeGrid: vi.fn() }));
 vi.mock("maplibre-gl", () => ({
   setWorkerUrl: vi.fn(),
   Map: class {
@@ -16,6 +22,7 @@ vi.mock("maplibre-gl", () => ({
     dragRotate = this.dragPan;
     doubleClickZoom = this.dragPan;
     constructor(private options: { container: HTMLDivElement }) {
+      init();
       options.container.append(this.canvas);
     }
     getContainer = () => this.options.container;
@@ -31,9 +38,15 @@ vi.mock("maplibre-gl", () => ({
     once = (_event: string, fn: () => void) => fn();
     on = on;
     off = off;
-    addSource = vi.fn();
+    addSource = addSource;
     addLayer = vi.fn();
-    getSource = () => ({ setData: vi.fn(), updateData: vi.fn() });
+    getSource = () => ({
+      play,
+      pause,
+      setCoordinates: vi.fn(),
+      setData: vi.fn(),
+      updateData: vi.fn(),
+    });
     getLayer = vi.fn();
     removeLayer = vi.fn();
     removeSource = vi.fn();
@@ -178,4 +191,69 @@ test("refits the outline after the map column narrows and releases the listener"
     vi.unstubAllGlobals();
   }
   expect(off).toHaveBeenCalledWith("resize", expect.any(Function));
+});
+
+const grid: import("../../lib/api").Grid = {
+  date: "2026-01-01",
+  width: 1,
+  height: 1,
+  ndvi: "AAAAAA==",
+  inside: "AQ==",
+  validPct: 100,
+  bounds: [
+    [0, 1],
+    [1, 1],
+    [1, 0],
+    [0, 0],
+  ],
+};
+const props = { editing: false, draft: null, onDraft: vi.fn() };
+test("static source refreshes once per changed grid, never on idle rerenders", async () => {
+  vi.clearAllMocks();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const { rerender, unmount } = render(<MapCanvas {...props} grid={grid} />);
+  try {
+    await waitFor(() =>
+      expect(addSource).toHaveBeenCalledWith(
+        "grain",
+        expect.objectContaining({ animate: false, coordinates: grid.bounds }),
+      ),
+    );
+    const next = { ...grid, date: "2026-01-02" };
+    rerender(<MapCanvas {...props} grid={next} />);
+    rerender(<MapCanvas {...props} grid={next} />);
+    expect(play).toHaveBeenCalledOnce();
+    expect(pause).toHaveBeenCalledOnce();
+    rerender(<MapCanvas {...props} grid={{ ...next, ndvi: "AACAPw==" }} />);
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(pause).toHaveBeenCalledTimes(2);
+    expect(draw).toHaveBeenCalledTimes(3);
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+test("failed WebGL initialization displays the same grain canvas without map errors", async () => {
+  vi.clearAllMocks();
+  init.mockImplementationOnce(() => {
+    throw Error("No WebGL2");
+  });
+  const { container, unmount } = render(<MapCanvas {...props} grid={grid} />);
+  try {
+    await waitFor(() =>
+      expect(container.querySelector("canvas:not([hidden])")).toBeInstanceOf(
+        HTMLCanvasElement,
+      ),
+    );
+    expect(draw.mock.calls[0]?.[0]).toBe(container.querySelector("canvas"));
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  } finally {
+    unmount();
+  }
 });

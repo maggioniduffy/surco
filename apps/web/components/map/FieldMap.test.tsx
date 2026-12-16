@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { api, type Field } from "../../lib/api";
@@ -187,4 +187,75 @@ test("failed backfill retries and refetches field status", async () => {
   await screen.findByText(copy.noImage);
   expect(post).toHaveBeenCalledWith("west", expect.anything());
   expect(fetchField.mock.calls.length).toBeGreaterThan(1);
+});
+
+const observations = [1, 2, 3, 4].map((day) => ({
+  obs_date: `2026-01-0${day}`,
+  usable: day !== 2,
+  scene_ids: [],
+  processing_baseline: "",
+  n_pixels: 1,
+  valid_fraction: day === 2 ? 0 : 1,
+}));
+function showMap(day: number) {
+  vi.spyOn(api, "fields").mockResolvedValue([created]);
+  vi.spyOn(api, "field").mockResolvedValue({
+    ...created,
+    backfill_status: "done",
+  });
+  vi.spyOn(api, "observations").mockResolvedValue(observations);
+  useFieldStore.setState({ selectedDate: `2026-01-0${day}` });
+  render(
+    <QueryProvider>
+      <FieldMap fieldId="west" />
+    </QueryProvider>,
+  );
+}
+const pixel = {
+  width: 1,
+  height: 1,
+  ndvi: "AAAAAA==",
+  inside: "AQ==",
+  validPct: 100,
+  bounds: [
+    [0, 1],
+    [1, 1],
+    [1, 0],
+    [0, 0],
+  ],
+} satisfies Omit<import("../../lib/api").Grid, "date">;
+test("prefetches only adjacent usable observations and reuses the grid on selection", async () => {
+  const fetchGrid = vi
+    .spyOn(api, "grid")
+    .mockImplementation(async (_, date) => ({ ...pixel, date }));
+  showMap(3);
+  await waitFor(() => expect(fetchGrid).toHaveBeenCalledTimes(3));
+  expect(fetchGrid.mock.calls).toEqual(
+    [3, 1, 4].map((day) => ["west", `2026-01-0${day}`]),
+  );
+  await screen.findByText(copy.bare);
+  act(() => useFieldStore.getState().setSelectedDate("2026-01-01"));
+  screen.getByText(copy.bare);
+  expect(fetchGrid).toHaveBeenCalledTimes(3);
+});
+test("a cloudy selection never requests grain", async () => {
+  const grid = vi.spyOn(api, "grid");
+  showMap(2);
+  await screen.findByText(copy.noImage);
+  expect(grid).not.toHaveBeenCalled();
+});
+test("grid errors retry the selected image without restarting backfill", async () => {
+  const backfill = vi.spyOn(api, "backfill");
+  const grid = vi
+    .spyOn(api, "grid")
+    .mockRejectedValueOnce(new Error())
+    .mockImplementation(async (_, date) => ({ ...pixel, date }));
+  showMap(4);
+  await userEvent.click(await screen.findByText(copy.tryAgain));
+  await screen.findByText(copy.bare);
+  expect(grid.mock.calls.slice(0, 2)).toEqual([
+    ["west", "2026-01-04"],
+    ["west", "2026-01-04"],
+  ]);
+  expect(backfill).not.toHaveBeenCalled();
 });

@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createElement, type ReactNode, useState } from "react";
+import { createElement, type ReactNode, useEffect, useState } from "react";
 import { api, type DateRange } from "./api";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
@@ -18,6 +18,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
 type FieldId = string | null;
 export const queryKeys = {
+  grid: (id: FieldId, date: string | null) => ["grid", id, date] as const,
   fields: ["fields"] as const,
   field: (id: FieldId) => ["field", id] as const,
   observations: (id: FieldId, range?: DateRange) =>
@@ -75,4 +76,30 @@ export function useCreateField() {
       return client.invalidateQueries({ queryKey: queryKeys.fields });
     },
   });
+}
+
+function gridOptions(id: FieldId, date: string | null) {
+  return {
+    queryKey: queryKeys.grid(id, date),
+    queryFn: id && date ? () => api.grid(id, date) : skipToken,
+    staleTime: 60_000,
+    gcTime: 60_000,
+    retry: false,
+  } as const;
+}
+
+export function useGrid(id: FieldId, selected: string | null, dates: string[]) {
+  const client = useQueryClient();
+  const index = selected ? dates.indexOf(selected) : -1;
+  const date = dates[index] ?? null;
+  const previous = dates[index - 1];
+  const next = dates[index + 1];
+  const grid = useQuery(gridOptions(id, date));
+  useEffect(() => {
+    if (!id || !date || !grid.isSuccess) return;
+    for (const neighbor of [previous, next]) {
+      if (neighbor) void client.prefetchQuery(gridOptions(id, neighbor));
+    }
+  }, [client, id, date, previous, next, grid.isSuccess]);
+  return grid;
 }

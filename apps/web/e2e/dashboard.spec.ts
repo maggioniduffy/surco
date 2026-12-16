@@ -12,9 +12,21 @@ test("draw a field, backfill and select a clear date", async ({
       ? route.continue()
       : route.abort();
   });
-  const fieldTiles = page.waitForResponse(
-    (r) => /\/1[3-5]\/\d+\/\d+\.pbf/.test(r.url()) && r.ok(),
-    { timeout: 60000 },
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {
+          mock: {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+            attribution:
+              "OpenFreeMap © OpenMapTiles © OpenStreetMap contributors",
+          },
+        },
+        layers: [{ id: "empty", type: "line", source: "mock" }],
+      },
+    }),
   );
   await page.goto("/");
   // The local reference Pivot provides the initial camera position.
@@ -28,9 +40,9 @@ test("draw a field, backfill and select a clear date", async ({
   await expect(page.locator(".maplibregl-ctrl-attrib-inner")).toContainText(
     "OpenStreetMap",
   );
-  await fieldTiles;
   const map = page.getByRole("region", { name: copy.map });
-  const canvas = map.locator("canvas");
+  await expect(map.locator("canvas[hidden]")).toHaveCount(1);
+  const canvas = map.locator("canvas.maplibregl-canvas");
   await page.getByRole("button", { name: copy.addField }).click();
   await expect(map.getByText(copy.drawHint)).toBeVisible();
   const box = await canvas.boundingBox();
