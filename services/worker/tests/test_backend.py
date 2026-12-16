@@ -283,8 +283,43 @@ def test_retry_interrupted_backfill(client: TestClient, field: str) -> None:
     assert client.get(field).json()["backfill_status"] == "done"
 
 
+def test_deleted_during_update(
+    client: TestClient,
+    field: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from surco_worker import jobs
+
+    pool = app.state.pool
+    farm = jobs.fields(pool)[0]
+    scenes = list(jobs.search((0, 0, 0, 0), ""))
+    scenes[0].properties["s2:processing_baseline"] = "06.00"
+
+    def search(*args: object) -> Iterator[Item]:
+        assert client.delete(field).status_code == 204
+        yield scenes[0]
+
+    monkeypatch.setattr(jobs, "search", search)
+    capsys.readouterr()
+    result = jobs.update(pool, app.state.raster, app.state.cfg, farm)
+    assert "error" not in capsys.readouterr().out
+    assert result is True
+    with pool.connection() as db:
+        for query in (
+            "SELECT 1 FROM fields WHERE id=%s",
+            "SELECT 1 FROM observations WHERE field_id=%s",
+            "SELECT 1 FROM grid_cache WHERE field_id=%s",
+            "SELECT 1 FROM weather_daily WHERE field_id=%s",
+        ):
+            assert db.execute(query, (farm.id,)).fetchone() is None
+
+
 def test_failure_is_recorded(
-    client: TestClient, field: str, monkeypatch: pytest.MonkeyPatch
+    client: TestClient,
+    field: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     def unavailable(*args: object) -> None:
         raise TimeoutError("upstream unavailable")
@@ -294,6 +329,10 @@ def test_failure_is_recorded(
     record = client.get(field).json()
     assert record["backfill_status"] == "failed"
     assert "TimeoutError" in record["backfill_error"]
+    assert (
+        json.dumps({"field": record["id"], "error": "TimeoutError during update"})
+        in capsys.readouterr().out
+    )
 
 
 def test_stalled_stac(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

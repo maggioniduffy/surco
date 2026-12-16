@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from pyproj import Transformer
 from rasterio.transform import from_bounds
 
-from .db import Farm, Pool
+from .db import Farm, FieldDeleted, Pool, lock_field
 from .pipeline import read
 from .pipeline.geometry import project
 from .pipeline.indices import difference, reflectance
@@ -19,6 +19,7 @@ from .pipeline.search import search
 from .pipeline.stats import Observation
 
 VERSION = "c1-v2"
+NDMI_VERSION = "ndmi-c1-v1"
 # 14,400 cells × 5 bytes × 4/3 base64 expansion leaves 4 KB for JSON.
 MAX_CELLS = 14_400
 type Corner = tuple[float, float]
@@ -34,7 +35,12 @@ class Grid(BaseModel):
     validPct: int
 
 
-def render(farm: Farm, row: Observation) -> bytes:
+class MoistureGrid(BaseModel):
+    # Clear interior pixels only, as east/north offsets in metres and NDMI.
+    pixels: list[tuple[float, float, float]]
+
+
+def render(farm: Farm, row: Observation, *, moisture: bool = False) -> bytes:
     polygon = farm.polygon
     item = next(
         i
@@ -49,12 +55,23 @@ def render(farm: Farm, row: Observation) -> bytes:
         shape = (max(1, int(shape[0] * scale)), max(1, int(shape[1] * scale)))
         grid = from_bounds(*bounds, shape[1], shape[0])
     inside = footprint(full, shape, grid)
-    red, nir, scl = (read.band(item, k, bounds, shape) for k in ("red", "nir", "scl"))
+    band = "swir16" if moisture else "red"
+    other, nir, scl = (read.band(item, k, bounds, shape) for k in (band, "nir", "scl"))
     vi = difference(
         reflectance(nir, row.processing_baseline, False),
-        reflectance(red, row.processing_baseline, False),
+        reflectance(other, row.processing_baseline, False),
     )
-    vi[~valid_pixels((red != 0) & (nir != 0), scl)] = np.nan
+    vi[~valid_pixels((other != 0) & (nir != 0), scl)] = np.nan
+    if moisture:
+        centre = full.centroid
+        rows, cols = np.nonzero(inside & np.isfinite(vi))
+        east = grid.c + (cols + 0.5) * grid.a - centre.x
+        north = grid.f + (rows + 0.5) * grid.e - centre.y
+        return (
+            MoistureGrid(pixels=list(zip(east, north, vi[rows, cols])))
+            .model_dump_json()
+            .encode()
+        )
     w, s, e, n = bounds
     corner = Transformer.from_crs(epsg, 4326, always_xy=True).transform
     return (
@@ -75,9 +92,15 @@ def render(farm: Farm, row: Observation) -> bytes:
 
 
 def cached(
-    pool: Pool, raster: ThreadPoolExecutor, farm: Farm, row: Observation
+    pool: Pool,
+    raster: ThreadPoolExecutor,
+    farm: Farm,
+    row: Observation,
+    *,
+    stop_on_delete: bool = False,
+    moisture: bool = False,
 ) -> tuple[bytes, str]:
-    key = (farm.id, row.obs_date, VERSION)
+    key = (farm.id, row.obs_date, NDMI_VERSION if moisture else VERSION)
     with pool.connection() as db:
         hit = db.execute(
             "SELECT payload,etag FROM grid_cache WHERE field_id=%s AND obs_date=%s AND version=%s",
@@ -85,14 +108,22 @@ def cached(
         ).fetchone()
         if hit:
             return hit["payload"], hit["etag"]
-    payload = raster.submit(render, farm, row).result()
+    if moisture:
+        payload = raster.submit(render, farm, row, moisture=True).result()
+    else:
+        payload = raster.submit(render, farm, row).result()
     etag = '"' + sha256(payload).hexdigest() + '"'
     with pool.connection() as db:
-        db.execute("SELECT id FROM fields WHERE id=%s FOR UPDATE", (farm.id,))
+        try:
+            lock_field(db, farm.id)
+        except FieldDeleted:
+            if stop_on_delete:
+                raise
+            return payload, etag
         db.execute(
             """INSERT INTO grid_cache SELECT field_id,obs_date,%s,%s,%s FROM observations WHERE field_id=%s AND obs_date=%s AND scene_ids=%s AND processing_baseline=%s ON CONFLICT DO NOTHING""",
             (
-                VERSION,
+                key[2],
                 payload,
                 etag,
                 farm.id,

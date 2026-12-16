@@ -1,1 +1,142 @@
 @import "tailwindcss";
+@import "./reset-theme.css";
+@import "../../../docs/design/tokens.css";
+
+@theme {
+  --color-ground: #f5f7f3;
+  --color-map: #e3e8e1;
+  --color-ink: #142219;
+  --color-muted: #405345;
+  --color-water: #175f7c;
+  --color-band: #aebdac;
+  --color-tick-idle: #587369;
+  --color-tick-cloud: #79897e;
+  --color-axis-line: #718275;
+  --color-season-selection: #103e54;
+  --color-map-edge: #617364;
+  /* Ramp, two gaps and two caption lines. Reserve the same space between dates. */
+  --spacing-map-legend: calc(6 * var(--spacing) + 3 * var(--text-caption));
+  --spacing-map-outline: 1px;
+
+  --color-on-water: #ffffff;
+  --color-field-ring: rgba(30, 43, 34, 0.26);
+  --color-field-outline: rgba(30, 43, 34, 0.35);
+  --color-context-1: rgba(150, 163, 138, 0.55);
+  --color-context-2: rgba(176, 170, 136, 0.5);
+  --color-context-3: rgba(124, 146, 118, 0.5);
+  --color-context-4: rgba(164, 176, 150, 0.55);
+
+  --text-headline--font-weight: 600;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline-mobile: 32px;
+  --text-headline-mobile--line-height: 1.08;
+  --text-headline-mobile--font-weight: 600;
+  --text-headline-mobile--letter-spacing: -0.025em;
+  --font-stretch-headline: 88%;
+  --text-metric--font-weight: 550;
+  --text-metric--letter-spacing: -0.02em;
+  --text-metric-mobile: 28px;
+  --text-metric-mobile--font-weight: 550;
+  --text-metric-mobile--letter-spacing: -0.02em;
+  --text-unit: 16px;
+  --text-unit--font-weight: 450;
+  --text-wordmark: 19px;
+  --text-wordmark--font-weight: 650;
+  --text-wordmark--letter-spacing: -0.02em;
+  --text-h2: 18px;
+  --text-h2--font-weight: 600;
+  --text-selected-date: 17px;
+  --text-selected-date--font-weight: 600;
+  --text-control: 15px;
+  --font-weight-primary: 550;
+  --text-label: 14px;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.5;
+  --text-axis: 12px;
+
+  --radius-pill: calc(infinity * 1px);
+  --radius-tick: 4px;
+  --radius-bar: 3px;
+  --breakpoint-sm: 640px;
+  /* Start the desktop layout where the original columns would sit side by side. */
+  --breakpoint-split: 1084px;
+  /* Four metrics fit in one row at this width. */
+  --breakpoint-wide: 1360px;
+  --container-dashboard: 1760px;
+  --spacing-dashboard-height: min(100dvh, 1000px);
+  --spacing-dashboard-gap: clamp(16px, 8dvh - 42px, var(--spacing-block));
+  --flex-desktop-map: 1 1 440px;
+  --flex-desktop-insights: 1 1 540px;
+  --grid-template-columns-charts: minmax(0, 4fr) minmax(0, 3fr);
+  --container-page: 1360px;
+  --container-side: 500px;
+  --container-body: 44ch;
+  --spacing-page-padding: 32px;
+  --spacing-page-padding-mobile: 20px;
+  --spacing-column: 40px;
+  --spacing-block: 32px;
+  --spacing-inner: 12px;
+  --spacing-map: 560px;
+  --spacing-map-mobile: 420px;
+  --flex-map: 999 1 560px;
+  --flex-side: 1 1 420px;
+  --spacing-target: 44px;
+  --spacing-pill: 18px;
+  --spacing-switcher: 16px;
+  --spacing-track: 3px;
+  --spacing-segment: 34px;
+  --spacing-segment-gap: 4px;
+  --spacing-field-outline: 1px;
+  --opacity-disabled: 0.5;
+  --scale-tick: 1.15;
+  --duration-tick: 120ms;
+  --ease-tick: ease;
+}
+
+@utility font-stretch-headline {
+  font-stretch: var(--font-stretch-headline);
+  font-variation-settings: "wdth" 88;
+}
+
+@layer components {
+  /* The tile canvas covers the panel fill once the map loads. */
+  .bg-map {
+    outline: var(--spacing-map-outline) solid var(--color-map-edge);
+  }
+}
+
+@layer base {
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+/* Override MapLibre's flush attribution and translucent inherited outline ink. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  margin: var(--spacing-switcher);
+  color: var(--color-muted);
+  background-color: var(--color-map);
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}

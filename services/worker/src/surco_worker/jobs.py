@@ -8,8 +8,10 @@ from zoneinfo import ZoneInfo
 import httpx
 import psycopg
 
+from . import alerts
 from .db import (
     Farm,
+    FieldDeleted,
     Pool,
     Settings,
     Weather,
@@ -18,10 +20,12 @@ from .db import (
     pool_for,
     save,
     save_weather,
+    weather_rows,
 )
 from .pipeline.network import ProviderError, retry
 from .pipeline.read import observe
 from .pipeline.search import search
+from .water import complete_weather
 
 VARIABLES = (
     "et0_fao_evapotranspiration",
@@ -76,6 +80,19 @@ def weather(
     save_weather(pool, farm.id, rows)
 
 
+def refresh_weather(
+    pool: Pool, farm: Farm, start: date, today: date, daily: bool
+) -> list[date]:
+    """Return dates still missing after the forecast and archive overlap."""
+    recent = today - timedelta(days=10)
+    first = max(start, recent) if daily else start
+    weather(pool, farm, recent, today, "forecast")
+    weather(pool, farm, first, today - timedelta(days=1), "archive")
+    present = complete_weather(weather_rows(pool, farm.id, first, today))
+    expected = (first + timedelta(days=i) for i in range((today - first).days + 1))
+    return [day for day in expected if day not in present]
+
+
 def update(
     pool: Pool,
     raster: ThreadPoolExecutor,
@@ -96,7 +113,7 @@ def update(
             backfill_error=NULL,updated_at=now() WHERE id=%s""",
             (farm.id,),
         ).rowcount:
-            return False
+            return True
         return process(pool, raster, cfg, farm, daily)
 
 
@@ -109,15 +126,14 @@ def process(
     try:
         today = datetime.now(ZoneInfo(ZONE)).date()
         start = date(today.year - int(today.month < 7) - cfg.previous_seasons, 7, 1)
-        recent = today - timedelta(days=10)
-        weather(pool, farm, recent, today, "forecast")
-        weather(
-            pool,
-            farm,
-            max(start, recent) if daily else start,
-            today - timedelta(days=1),
-            "archive",
-        )
+        missing = refresh_weather(pool, farm, start, today, daily)
+        if missing:
+            print(
+                json.dumps(
+                    {"field": str(farm.id), "weather_missing_days": len(missing)}
+                ),
+                flush=True,
+            )
         previous = observations(pool, farm.id) if daily else []
         if previous:
             start = max(start, previous[-1].obs_date - timedelta(days=5))
@@ -127,6 +143,8 @@ def process(
             for row in observations(pool, farm.id, start)
             for scene in row.scene_ids
         }
+        if not seen and not fields(pool, farm.id):
+            return True
         for item in search(polygon.bounds, f"{start}/{today}"):
             if (item.id, item.properties["s2:processing_baseline"]) in seen:
                 continue
@@ -135,7 +153,9 @@ def process(
         if daily:
             for row in observations(pool, farm.id, start):
                 if row.usable:
-                    cached(pool, raster, farm, row)
+                    cached(pool, raster, farm, row, stop_on_delete=True)
+    except FieldDeleted:
+        return True
     except Exception as exc:  # noqa: BLE001 - isolate each field and persist failures.
         error = (
             str(exc)
@@ -161,5 +181,6 @@ def main() -> None:
     cfg = Settings()
     with pool_for(cfg) as pool, ThreadPoolExecutor(max_workers=1) as raster:
         results = [update(pool, raster, cfg, f, True) for f in fields(pool)]
+        results.append(alerts.evaluate_all(pool))
         if not all(results):
             raise SystemExit(1)

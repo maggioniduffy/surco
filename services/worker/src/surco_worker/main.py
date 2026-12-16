@@ -14,8 +14,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from psycopg_pool import PoolTimeout
 
 from . import db, jobs
+from .alerts_api import router as alerts_router
 from .grid import Grid, cached, prefetch
 from .pipeline.stats import Observation
+from .status_api import router as status_router
+from .water_api import router as water_router
 
 
 @asynccontextmanager
@@ -36,6 +39,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Surco", lifespan=lifespan)
 BASE = "/api/v1/fields"
+app.include_router(alerts_router, prefix=BASE)
+app.include_router(status_router, prefix=BASE)
+app.include_router(water_router, prefix=BASE)
 limits: dict[tuple[str, str], tuple[float, int]] = {}
 
 
@@ -171,7 +177,7 @@ def grid(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=db.CorsSettings().cors_origins,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type", "If-None-Match"],
     expose_headers=["ETag", "X-Request-ID"],
 )
