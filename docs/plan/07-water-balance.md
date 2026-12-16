@@ -51,4 +51,25 @@ Soil water balance or bucket models, irrigation scheduling advice, email or push
 
 ## Verified
 
-_(empty: Open-Meteo variables/limits, Kc formula and source, effective rain method, season definition, reference ETc range)_
+### Weather and season · 2026-12-15
+
+- Both [historical weather](https://open-meteo.com/en/docs/historical-weather-api) and [forecast](https://open-meteo.com/en/docs) accept `daily=et0_fao_evapotranspiration,precipitation_sum`. The first is modelled FAO-56 Penman–Monteith reference ET for well-watered grass (mm/day). The second totals rain, showers and snowfall in mm of water per day. Supply `timezone=America/Argentina/Cordoba` for local daily boundaries (UTC−03 at the [phase 03 pivot](03-backend.md#verified)).
+- [Archive](https://open-meteo.com/en/docs/historical-weather-api) (`https://archive-api.open-meteo.com/v1/archive`) covers historical dates from 1940 with ERA5, with no forecast horizon. Availability depends on the model. ERA5 and ERA5-Land lag five days. [Forecast](https://open-meteo.com/en/docs) (`https://api.open-meteo.com/v1/forecast`) supports up to 92 previous days (`past_days`) and up to 16 forecast days including today (`forecast_days`, default seven).
+- [Free API terms](https://open-meteo.com/en/terms) and [pricing](https://open-meteo.com/en/pricing) restrict free access to non-commercial use. Attribute Open-Meteo under CC BY 4.0. Stay below 600 calls/minute, 5,000/hour, 10,000/day and 300,000/month. Long date ranges can count as multiple calls.
+- [Phase 03 fetcher](../../services/worker/src/surco_worker/jobs.py#L28-L77) matches both endpoints, variables and timezone. It also requests daily minimum and maximum 2 m temperatures. [Backfill](../../services/worker/src/surco_worker/jobs.py#L111-L121) requests forecast from today minus ten days through today, then archive from season history through yesterday. Daily refresh limits the archive request to the recent overlap. Rows missing ET0 or precipitation are skipped, so check missing dates explicitly. A season runs **July 1 through June 30** inclusive in Córdoba local time. November–March belongs to one season.
+
+### Estimated Kc · 2026-12-15
+
+Use **Kc = 1.2395 × NDVI + 0.0583** from [Reyes González et al. (2019), Figs. 4–5, pp. 284–285](https://www.scielo.org.mx/pdf/tl/v37n3/2395-8030-tl-37-03-279.pdf#page=6). The authors fitted Landsat NDVI to grass-reference FAO-56 Kc for subsurface drip-irrigated forage maize in Matamoros, Coahuila, Mexico (very dry climate). Prefer the 2012 satellite fit (Fig. 5, lower right, R² = 0.9917) for a satellite input. It had a stronger in-sample fit than the 2011 satellite regression (R² = 0.9159).
+
+The 2012 satellite series started at **0.13** and peaked at **0.76**. Use that observed interval as the application domain. Clamp estimated Kc to **[0.219435, 1.00032]**, calculated by evaluating the line at those endpoints. These are derived bounds. The [paper](https://doi.org/10.28940/terra.v37i3.485) gives no formal extrapolation rule or validation for Sentinel-2, Córdoba or other crops. Treat this as a proxy.
+
+### Effective rain · 2026-12-15
+
+Use the [FAO CROPWAT fixed-percentage method, Appendix 2](https://www.aciar.gov.au/sites/default/files/legacy/tr_87_web.pdf#page=30), **Pe = f × P**. Adopt **f = 0.80** as a provisional assumption following the [on-farm water management manual, p. 58](https://imiset.gov.et/media/National_OFWM__Manual_Final_NCo8HrZ.pdf#page=58). Its guidance concerns monthly rainfall, particularly below 100 mm/month. No local daily calibration was verified.
+
+Apply the fraction to each day's precipitation in mm. This linear method preserves rain timing and gives the same weekly effective rain as multiplying the complete weekly total by 0.80. For weekly shortfall use `max(sum(ETc) − sum(Pe), 0)` once per week. Summing clipped daily deficits loses the offset from wetter days.
+
+### Summer plausibility check · 2026-12-15
+
+[Rivetti (2006), Table 3, Río Cuarto, Córdoba](https://tecnoriegovalley.com.ar/uploads/produccion-de-maiz-en-diferentes-regimenes-de-riego-3225.pdf#page=7) reports **559–587 mm ETc** by water balance and **300–360 mm irrigation applied** across irrigated maize treatments T1–T4 for the crop cycle sown October 1, 2001. Compare complete November–March pivot estimates against these magnitudes and report coverage. The windows differ, and applied irrigation depends on soil storage and management. Use it only as context for estimated net need. An exact November–March net requirement for this pivot remains unverified.

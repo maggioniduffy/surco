@@ -16,6 +16,7 @@ from psycopg_pool import PoolTimeout
 from . import db, jobs
 from .grid import Grid, cached, prefetch
 from .pipeline.stats import Observation
+from .status_api import router as status_router
 
 
 @asynccontextmanager
@@ -36,6 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Surco", lifespan=lifespan)
 BASE = "/api/v1/fields"
+app.include_router(status_router, prefix=BASE)
 limits: dict[tuple[str, str], tuple[float, int]] = {}
 
 
