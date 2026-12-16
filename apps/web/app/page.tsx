@@ -41,7 +41,7 @@ function Dashboard() {
           {/* Side by side, the footer sits under the scrubber so it takes no row of its own. */}
           <Footer className="hidden split:block" />
         </div>
-        <div className="flex min-w-0 max-w-side flex-(--flex-side) flex-col gap-block split:max-w-none split:flex-(--flex-desktop-insights) split:justify-between split:gap-dashboard-gap">
+        <div className="flex min-w-0 max-w-side flex-(--flex-side) flex-col gap-block split:max-w-none split:flex-(--flex-desktop-insights) split:gap-dashboard-gap">
           <StatusHeadline fieldId={fieldId} />
           <MetricGrid fieldId={fieldId} />
           <div className="contents split:grid split:grid-cols-charts split:gap-dashboard-gap">
