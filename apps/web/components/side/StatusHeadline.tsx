@@ -1,24 +1,36 @@
-import { copy, statusHeadline } from "../../lib/copy";
+"use client";
+import type { Status } from "../../lib/api";
+import { type Comparison, copy, statusHeadline } from "../../lib/copy";
+import { useAlerts, useStatus } from "../../lib/queries";
+import { useFieldStore } from "../../lib/store";
 import { Unavailable } from "./Unavailable";
 
-export type StatusHeadlineProps =
-  | { z: number; seasons: number; driestSector?: string }
-  | { state: "empty" | "loading" };
+export type StatusHeadlineProps = {
+  status?: Comparison;
+  state?: "empty" | "loading";
+  triggered?: Status["category"];
+};
 
-export function StatusHeadlineView(props: StatusHeadlineProps) {
-  const status =
-    "state" in props
-      ? {
-          headline: <Unavailable label={copy.status[props.state]} />,
-          paragraph: null,
-          color: "ink",
-        }
-      : statusHeadline(props.z, props.seasons, props.driestSector);
+export function StatusHeadlineView({
+  status: data,
+  state = "empty",
+  triggered,
+}: StatusHeadlineProps) {
+  const status = data
+    ? statusHeadline(data)
+    : {
+        headline: <Unavailable label={copy.status[state]} />,
+        paragraph: null,
+        color: "ink",
+      };
   return (
     <section
       className="flex flex-col gap-inner"
-      aria-busy={"state" in props && props.state === "loading"}
+      aria-busy={state === "loading"}
     >
+      {triggered && (
+        <p className="text-label text-dry-text">{copy.triggered(triggered)}</p>
+      )}
       <h1
         className={`font-stretch-headline text-headline-mobile sm:text-headline ${status.color === "dry-text" ? "text-dry-text" : "text-ink"}`}
       >
@@ -31,6 +43,15 @@ export function StatusHeadlineView(props: StatusHeadlineProps) {
   );
 }
 
-export function StatusHeadline(_props: { fieldId: string | null }) {
-  return <StatusHeadlineView state="empty" />;
+export function StatusHeadline({ fieldId }: { fieldId: string | null }) {
+  const date = useFieldStore((s) => s.selectedDate);
+  const status = useStatus(fieldId, date);
+  const alert = useAlerts(fieldId).data?.state;
+  return (
+    <StatusHeadlineView
+      status={status.data}
+      state={status.isLoading ? "loading" : "empty"}
+      triggered={alert?.triggered ? alert.category : undefined}
+    />
+  );
 }

@@ -9,7 +9,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { createElement, type ReactNode, useEffect, useState } from "react";
-import { api, type DateRange } from "./api";
+import { type AlertSettings, api, type DateRange } from "./api";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient());
@@ -18,6 +18,9 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
 type FieldId = string | null;
 export const queryKeys = {
+  status: (id: FieldId) => ["status", id] as const,
+  alerts: (id: FieldId) => ["alerts", id] as const,
+  waterBalance: (id: FieldId) => ["water-balance", id] as const,
   grid: (id: FieldId, date: string | null) => ["grid", id, date] as const,
   fields: ["fields"] as const,
   field: (id: FieldId) => ["field", id] as const,
@@ -102,4 +105,38 @@ export function useGrid(id: FieldId, selected: string | null, dates: string[]) {
     }
   }, [client, id, date, previous, next, grid.isSuccess]);
   return grid;
+}
+
+export function useStatus(id: FieldId, date: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.status(id), date],
+    queryFn: id && date ? () => api.status(id, date) : skipToken,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+export function useWaterBalance(id: FieldId) {
+  const field = useField(id);
+  return useQuery({
+    queryKey: queryKeys.waterBalance(id),
+    queryFn: id ? () => api.waterBalance(id) : skipToken,
+    enabled: field.data?.backfill_status === "done",
+  });
+}
+export function useAlerts(id: FieldId) {
+  return useQuery({
+    queryKey: queryKeys.alerts(id),
+    queryFn: id ? () => api.alerts(id) : skipToken,
+  });
+}
+export function useSetAlerts(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: AlertSettings) => api.setAlerts(id, settings),
+    onSuccess: (saved) => {
+      client.setQueryData(queryKeys.alerts(id), saved);
+      void client.invalidateQueries({ queryKey: queryKeys.alerts(id) });
+      void client.invalidateQueries({ queryKey: queryKeys.status(id) });
+    },
+  });
 }

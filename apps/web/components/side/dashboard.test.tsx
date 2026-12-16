@@ -9,11 +9,7 @@ import { ActionsView, observationsCsv } from "./Actions";
 import { MetricGridView } from "./MetricGrid";
 import { SeasonChart, SeasonChartView } from "./SeasonChart";
 import { StatusHeadline, StatusHeadlineView } from "./StatusHeadline";
-import {
-  shortfall,
-  WaterBalanceBars,
-  WaterBalanceBarsView,
-} from "./WaterBalanceBars";
+import { WaterBalanceBars, WaterBalanceBarsView } from "./WaterBalanceBars";
 
 function observation(obs_date: string, value: number | null): Observation {
   return {
@@ -32,6 +28,9 @@ const cloudy = observation("2026-10-02", null);
 const last = { ...observation("2026-12-11", 0.634), ndmi_mean: 0.278 };
 const observations = [last, cloudy, first, observation("2026-06-30", 0.3)];
 vi.mock("../../lib/queries", () => ({
+  useStatus: () => ({}),
+  useAlerts: () => ({}),
+  useWaterBalance: () => ({}),
   useField: () => ({ data: { backfill_status: "done" } }),
   useObservations: () => ({ data: observations }),
 }));
@@ -131,31 +130,66 @@ test("chart metric follows keyboard, line alone with sparse history", async () =
   screen.getByRole("img", { name: copy.seasonLabel("ndvi") });
 });
 test.each([
-  [-1, 4, "Drier than usual for this time of year", "1.0 standard deviations"],
-  [-0.5, 3, "Slightly drier than usual", "0.5 standard deviations"],
-  [0, 2, "Within the usual range", "last two seasons"],
-  [0, 1, "Not enough history to compare yet", "Surco compares"],
-] as const)("headline for z=%s and %s seasons", (z, seasons, title, text) => {
-  render(<StatusHeadlineView z={z} seasons={seasons} />);
+  [
+    "drier",
+    -1,
+    4,
+    "Drier than usual for this time of year",
+    "1.0 standard deviations",
+  ],
+  [
+    "slightly_drier",
+    -0.5,
+    3,
+    "Slightly drier than usual",
+    "0.5 standard deviations",
+  ],
+  ["usual", 0, 2, "Within the usual range", "last two seasons"],
+  [
+    "not_enough_history",
+    null,
+    1,
+    "Not enough history to compare yet",
+    "Surco compares",
+  ],
+] as const)("headline for %s", (headline_key, z, seasons, title, text) => {
+  render(
+    <StatusHeadlineView
+      status={{ headline_key, z, past_seasons: seasons, driest_sector: null }}
+    />,
+  );
   const heading = screen.getByRole("heading", { level: 1, name: title });
-  expect(heading.classList.contains("text-dry-text")).toBe(z <= -0.5);
+  expect(heading.classList.contains("text-dry-text")).toBe(
+    headline_key.endsWith("drier"),
+  );
   expect(document.querySelector("p")?.textContent).toContain(text);
 });
-test("metrics use two decimals and only seven complete days including selection", () => {
-  const weather = Array.from({ length: 9 }, (_, i) => ({
-    day: `2026-12-${String(i + 4).padStart(2, "0")}`,
-    precip_mm: i,
-  }));
+test("metrics show the latest estimates, units and missing values", () => {
+  const water = {
+    estimated_need_mm: 5.5,
+    estimated_need_m3_ha: 55,
+    rain_last_7_days_mm: 3,
+  };
   const { rerender } = render(
-    <MetricGridView observation={last} weather={weather} />,
+    <MetricGridView observation={last} water={water} />,
   );
   screen.getByText("0.63");
   screen.getByText("0.28");
-  screen.getByText("28");
-  screen.getByText(copy.millimeters);
-  screen.getByText("Not available yet");
-  rerender(<MetricGridView observation={last} weather={weather.slice(2)} />);
-  expect(screen.queryByText(copy.millimeters)).toBeNull();
+  screen.getByText("Water need per day, estimated");
+  const values = screen.getAllByRole("definition");
+  expect(values[2]?.textContent).toBe("5.5 mm, 55 m³/ha");
+  expect(values[3]?.textContent).toBe("3 mm");
+  rerender(
+    <MetricGridView
+      observation={last}
+      water={{
+        estimated_need_mm: null,
+        estimated_need_m3_ha: null,
+        rain_last_7_days_mm: null,
+      }}
+    />,
+  );
+  expect(screen.getAllByText("Not available yet")).toHaveLength(2);
 });
 test("phase seven panels have no manufactured values", () => {
   render(
@@ -173,21 +207,29 @@ test("phase seven panels have no manufactured values", () => {
   );
   expect(document.body.textContent).not.toMatch(/\d/);
 });
-test("weekly surpluses never offset shortfalls", () => {
-  const weeks = [
-    { date: "2026-10-23", need: 7, rain: 2 },
-    { date: "2026-10-30", need: 1, rain: 12 },
-    { date: "2026-11-06", need: 4, rain: 2 },
-  ];
-  expect(shortfall(weeks)).toBe(7);
-  render(<WaterBalanceBarsView weeks={weeks} />);
-  screen.getByText("Shortfall since Oct 23: 7 mm");
-  expect(
-    screen.getByRole("img", { name: copy.waterTitle }).querySelector("title"),
-  ).toBeNull();
-  expect(screen.getByRole("img").querySelectorAll("rect")).toHaveLength(6);
-  screen.getByText(copy.cropNeed);
-  screen.getByText(copy.rain);
+test("eight weeks show paired bars and the supplied shortfall", () => {
+  const weekly = Array.from({ length: 8 }, (_, i) => ({
+    start: new Date(Date.UTC(2026, 9, 23 + 7 * i)).toISOString().slice(0, 10),
+    crop_need_mm: 14,
+    rain_mm: 0,
+  }));
+  render(
+    <WaterBalanceBarsView
+      water={{ weekly, shortfall_since: "2026-10-23", total_shortfall_mm: 112 }}
+    />,
+  );
+  screen.getByText("Shortfall since Oct 23: 112 mm");
+  within(screen.getByRole("img")).getByText("Oct 23");
+  within(screen.getByRole("img")).getByText("Dec 11");
+  const svg = screen.getByRole("img", { name: copy.waterTitle });
+  expect(svg.querySelector("title")).toBeNull();
+  expect(svg.querySelectorAll("rect.fill-water[width='20']")).toHaveLength(8);
+  expect(svg.querySelectorAll("rect.stroke-water[width='20']")).toHaveLength(8);
+  const caption = screen.getByRole("figure").querySelector("figcaption");
+  if (!caption) throw new Error("Missing chart legend");
+  const legend = within(caption);
+  legend.getByText("Crop need, estimated");
+  legend.getByText(copy.rain);
 });
 test("alert explains disabled state, CSV requires observations and preserves empty readings", async () => {
   const { rerender } = render(<ActionsView observations={[]} />);

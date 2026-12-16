@@ -14,7 +14,7 @@ import { SeasonChartView } from "../../components/side/SeasonChart";
 import { StatusHeadlineView } from "../../components/side/StatusHeadline";
 import { dayMs } from "../../components/side/season";
 import { WaterBalanceBarsView } from "../../components/side/WaterBalanceBars";
-import type { Field, Observation } from "../../lib/api";
+import type { AlertSettings, Field, Observation } from "../../lib/api";
 import type { Metric } from "../../lib/store";
 
 const fields = [
@@ -40,9 +40,9 @@ const observations = [2022, 2023, 2024, 2025, 2026].flatMap((year) =>
   }),
 );
 const weeks = [12, 18, 5, 36, 30, 0, 7, 14].map((rain, i) => ({
-  date: date("2026-10-23", i * 7),
-  need: 24 + i * 2,
-  rain,
+  start: date("2026-10-23", i * 7),
+  crop_need_mm: 24 + i * 2,
+  rain_mm: rain,
 }));
 function boundary(east: number, north: number): Field["geom"] {
   const x = -63.937,
@@ -90,6 +90,10 @@ const maps: Record<
 };
 function noop() {}
 export function States() {
+  const [settings, setSettings] = useState<AlertSettings>({
+    enabled: false,
+    threshold: "drier",
+  });
   const [selectedId, onSelect] = useState("north");
   const [selectedDate, setDate] = useState("2026-12-11");
   const [metric, onMetric] = useState<Metric>("ndmi");
@@ -128,19 +132,53 @@ export function States() {
       <DateScrubberView {...scrubber} state="error" />
       <DateScrubberView {...scrubber} />
       <div className="grid gap-block lg:grid-cols-2">
-        <StatusHeadlineView z={-1.3} seasons={4} driestSector="north-east" />
-        <StatusHeadlineView z={-0.7} seasons={3} />
-        <StatusHeadlineView z={0} seasons={4} />
-        <StatusHeadlineView z={0} seasons={1} />
+        <StatusHeadlineView
+          status={{
+            headline_key: "drier",
+            z: -1.3,
+            past_seasons: 4,
+            driest_sector: {
+              label: "north-east",
+              ndmi_mean: 0.12,
+              field_mean: 0.2,
+            },
+          }}
+          triggered="drier"
+        />
+        <StatusHeadlineView
+          status={{
+            headline_key: "slightly_drier",
+            z: -0.7,
+            past_seasons: 3,
+            driest_sector: null,
+          }}
+        />
+        <StatusHeadlineView
+          status={{
+            headline_key: "usual",
+            z: 0,
+            past_seasons: 4,
+            driest_sector: null,
+          }}
+        />
+        <StatusHeadlineView
+          status={{
+            headline_key: "not_enough_history",
+            z: null,
+            past_seasons: 1,
+            driest_sector: null,
+          }}
+        />
         <StatusHeadlineView state="loading" />
         <StatusHeadlineView state="empty" />
         <MetricGridView loading />
         <MetricGridView
           observation={observations.find((o) => o.obs_date === selectedDate)}
-          weather={Array.from({ length: 7 }, (_, i) => ({
-            day: date(selectedDate, -i),
-            precip_mm: i % 2,
-          }))}
+          water={{
+            estimated_need_mm: 5.5,
+            estimated_need_m3_ha: 55,
+            rain_last_7_days_mm: 3,
+          }}
         />
         <SeasonChartView {...chart} />
         <SeasonChartView {...chart} observations={observations.slice(-48)} />
@@ -149,9 +187,18 @@ export function States() {
         <SeasonChartView {...chart} state="error" />
         <WaterBalanceBarsView loading />
         <WaterBalanceBarsView />
-        <WaterBalanceBarsView weeks={weeks} />
+        <WaterBalanceBarsView
+          water={{
+            weekly: weeks,
+            shortfall_since: "2026-10-23",
+            total_shortfall_mm: 132,
+          }}
+        />
         <ActionsView observations={[]} />
-        <ActionsView observations={observations} />
+        <ActionsView
+          observations={observations}
+          alert={{ settings, save: async (next) => setSettings(next) }}
+        />
       </div>
       <Footer />
     </main>

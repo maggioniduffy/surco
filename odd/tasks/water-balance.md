@@ -26,7 +26,7 @@ Source of truth for wording: `docs/plan/07-water-balance.md`, `docs/design/copy.
 | T2 Water balance backend | S2–S6, S13 | delegated: Codex (role override) | done ctx_ec937cb78170, commit (see L7) | RED missing import → 6 focused GREEN; make check 60 passed |
 | T3 Status backend | S7–S10, S13 | delegated: Codex, parallel with T1/T2 (disjoint new modules) | done ctx_b46669db0721, commit a9bc8ca | RED 16 failed → GREEN 16 passed (incl. NDVI SHA pin); make check 44 passed |
 | T4 Alerts backend | S11 | delegated: Codex, after T3 | done ctx_35bfd8f4bc5a (+ parent glue: routers, daily-job call) | RED 10 → GREEN 10; parent make check 60 passed |
-| T5 Frontend | S6, S10–S12 | delegated: Codex, after T2–T4 | open | |
+| T5 Frontend | S6, S10–S12 | delegated: Codex, after T2–T4 | done ctx_7ae35b5d5642 | RED 16 failed → GREEN 30 focused, 78 web; parent make check exit 0 (78 web, 60 backend) |
 | T6 Acceptance | S13, all | parent + Codex verifier (Risk items 1, 3) | open | |
 
 ## Log
@@ -39,3 +39,5 @@ Source of truth for wording: `docs/plan/07-water-balance.md`, `docs/design/copy.
 - L6 (2026-12-15): T3 done: z classified before 4-dp rounding, sample SD, headline_key = category, NDMI grid cached as ndmi-c1-v1; T1+T3 committed together. Risk item 3 (shared grid.py) queued for the T6 verifier.
 - L7 (2026-12-15): T2 done and committed (router include lands with T4's main.py). Pivot weather complete (0 missing days, 0 Open-Meteo calls). Nov–Mar estimated ETc / net need mm: 2023–24 425.02/318.64, 2024–25 615.00/472.16, 2025–26 549.94/403.43 vs Rivetti 559–587 mm ETc (crop cycle, different window): plausible magnitude.
 - L8 (2026-12-15): T4 done; parent wired water/alerts routers and alerts.evaluate_all in the daily job; make check green (60). Risk items 1 (alert_settings shape) and 4 (concurrent settings writes vs daily job) added to the T6 verifier.
+- L9 (2026-12-15, user): "the estimate labels and alert copy are fine" → approved: "Water need per day, estimated", "Crop need, estimated", alert dialog ("Set a dryness alert", "Alert me when", "Slightly drier than usual", "Drier than usual", "Off", "Set alert", "Cancel", toast "Alert set") and "Dryness alert: {headline}".
+- L10 (2026-12-15): T5 done. Chart viewBox 476×130 (44 units for the approved mm axis). New strings pending user: "Couldn't set the alert. Try again.", tooltip "Not available yet". T6 started.

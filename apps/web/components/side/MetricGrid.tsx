@@ -1,45 +1,43 @@
 "use client";
 
-import type { Observation, Weather } from "../../lib/api";
+import type { Observation, WaterBalance } from "../../lib/api";
 import { copy } from "../../lib/copy";
-import { useObservations, useWeather } from "../../lib/queries";
+import { useObservations, useWaterBalance } from "../../lib/queries";
 import { useFieldStore } from "../../lib/store";
-import { dayMs } from "./season";
 
 import { Unavailable } from "./Unavailable";
 
-type Rain = Pick<Weather, "day" | "precip_mm">;
-
-function rainLastWeek(weather: readonly Rain[], date: string) {
-  const rain = new Map(weather.map((row) => [row.day, row.precip_mm]));
-  let total = 0;
-  for (let offset = 0; offset < 7; offset++) {
-    const day = new Date(Date.parse(date) - offset * dayMs)
-      .toISOString()
-      .slice(0, 10);
-    const amount = rain.get(day);
-    if (amount == null) return null;
-    total += amount;
-  }
-  return Number(total.toFixed(2));
-}
-
 export type MetricGridProps = {
   observation?: Pick<Observation, "obs_date" | "ndvi_mean" | "ndmi_mean">;
-  weather?: readonly Rain[];
+  water?: Pick<
+    WaterBalance,
+    "estimated_need_mm" | "estimated_need_m3_ha" | "rain_last_7_days_mm"
+  >;
   loading?: boolean;
 };
 export function MetricGridView({
   observation,
-  weather = [],
+  water,
   loading,
 }: MetricGridProps) {
-  const rain = observation ? rainLastWeek(weather, observation.obs_date) : null;
+  const volume = water?.estimated_need_m3_ha;
+  const rain = water?.rain_last_7_days_mm;
   const metrics = [
     { label: copy.vegetation, value: observation?.ndvi_mean?.toFixed(2) },
     { label: copy.moisture, value: observation?.ndmi_mean?.toFixed(2) },
-    { label: copy.waterNeed, value: null },
-    { label: copy.rainLastWeek, value: rain, unit: copy.millimeters },
+    {
+      label: copy.waterNeed,
+      value: water?.estimated_need_mm?.toFixed(1),
+      unit:
+        volume == null
+          ? copy.millimeters
+          : `${copy.millimeters}, ${volume.toFixed(0)} ${copy.volumePerHectare}`,
+    },
+    {
+      label: copy.rainLastWeek,
+      value: rain == null ? null : Number(rain.toFixed(1)),
+      unit: copy.millimeters,
+    },
   ];
   return (
     <dl
@@ -47,7 +45,7 @@ export function MetricGridView({
       className="grid grid-cols-2 gap-[calc(2*var(--spacing-inner))] wide:grid-cols-4"
     >
       {metrics.map(({ label, value, unit }) => (
-        <div key={label}>
+        <div key={label} className="row-span-2 grid grid-rows-subgrid gap-y-0">
           <dt className="text-label text-muted">{label}</dt>
           <dd
             className={`text-metric-mobile tabular-nums sm:text-metric ${label === copy.waterNeed ? "text-water" : "text-ink"}`}
@@ -73,12 +71,12 @@ export function MetricGrid({ fieldId }: { fieldId: string | null }) {
   const observation = observations.data?.find(
     (row) => row.obs_date === date && row.usable,
   );
-  const weather = useWeather(fieldId);
+  const water = useWaterBalance(fieldId);
   return (
     <MetricGridView
       observation={observation}
-      weather={weather.data}
-      loading={observations.isFetching || weather.isFetching}
+      water={water.data}
+      loading={observations.isFetching || water.isFetching}
     />
   );
 }

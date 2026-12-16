@@ -1,6 +1,10 @@
 import type { components } from "./schema";
 
 type Schema = components["schemas"];
+export type Status = Schema["Status"];
+export type WaterBalance = Schema["WaterBalance"];
+export type Alert = Schema["Alert"];
+export type AlertSettings = Schema["Settings"];
 export type Field = Schema["Farm"];
 export type NewField = Schema["NewField"];
 export type Observation = Schema["Observation"];
@@ -72,6 +76,17 @@ export const api = {
     request<Observation[]>(`${fieldPath(id)}/observations${dates(range)}`),
   weather: (id: string, range?: DateRange) =>
     request<Weather[]>(`${fieldPath(id)}/weather${dates(range)}`),
+  status: (id: string, date: string) =>
+    request<Status>(`${fieldPath(id)}/status?date=${encodeURIComponent(date)}`),
+  waterBalance: (id: string) =>
+    request<WaterBalance>(`${fieldPath(id)}/water-balance`),
+  alerts: (id: string) => request<Alert>(`${fieldPath(id)}/alerts`),
+  setAlerts: (id: string, settings: AlertSettings) =>
+    request<Alert>(`${fieldPath(id)}/alerts`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settings),
+    }),
   grid: (id: string, date: string) =>
     request<Grid>(`${fieldPath(id)}/grid?date=${encodeURIComponent(date)}`),
 };

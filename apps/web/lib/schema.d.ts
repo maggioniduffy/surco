@@ -4,6 +4,61 @@
  */
 
 export interface paths {
+  "/api/v1/fields/{uid}/alerts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Alert */
+    get: operations["get_alert_api_v1_fields__uid__alerts_get"];
+    /** Put Alert */
+    put: operations["put_alert_api_v1_fields__uid__alerts_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fields/{uid}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Status */
+    get: operations["status_api_v1_fields__uid__status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fields/{uid}/water-balance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Water Balance
+     * @description Estimate demand through the latest usable observation or the requested end date.
+     */
+    get: operations["water_balance_api_v1_fields__uid__water_balance_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -146,7 +201,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Alert */
+    Alert: {
+      /** Enabled */
+      enabled: boolean;
+      threshold: components["schemas"]["Threshold"];
+      state?: components["schemas"]["State"] | null;
+    };
+    /** @enum {string} */
+    Category: "drier" | "slightly_drier" | "usual" | "not_enough_history";
+    /** @enum {string} */
+    Colour: "dry-text" | "ink";
     Corner: [number, number];
+    /** Daily */
+    Daily: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /** Ndvi */
+      ndvi: number | null;
+      /** Estimated Kc */
+      estimated_kc: number | null;
+      /** Et0 */
+      et0: number | null;
+      /** Etc */
+      etc: number | null;
+      /** Precipitation */
+      precipitation: number | null;
+      /** Effective Rain */
+      effective_rain: number | null;
+      /** Net Need Mm */
+      net_need_mm: number | null;
+      /** Net Need M3 Ha */
+      net_need_m3_ha: number | null;
+      /** Balance Mm */
+      balance_mm: number | null;
+      /** Weather Missing */
+      weather_missing: boolean;
+    };
     /** Farm */
     Farm: {
       /** Name */
@@ -242,6 +336,63 @@ export interface components {
       /** Ndmi P90 */
       ndmi_p90?: number | null;
     };
+    /** Sector */
+    Sector: {
+      /** Label */
+      label: string;
+      /** Ndmi Mean */
+      ndmi_mean: number;
+      /** Field Mean */
+      field_mean: number;
+    };
+    /** Settings */
+    Settings: {
+      /** Enabled */
+      enabled: boolean;
+      threshold: components["schemas"]["Threshold"];
+    };
+    /** State */
+    State: {
+      /** Triggered */
+      triggered: boolean;
+      /**
+       * Evaluated On
+       * Format: date
+       */
+      evaluated_on: string;
+      /**
+       * Obs Date
+       * Format: date
+       */
+      obs_date: string;
+      category: components["schemas"]["Category"];
+      /** Z */
+      z: number | null;
+    };
+    /** Status */
+    Status: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /** Ndmi Mean */
+      ndmi_mean: number;
+      /** Z */
+      z: number | null;
+      category: components["schemas"]["Category"];
+      headline_key: components["schemas"]["Category"];
+      /** Headline */
+      headline: string;
+      colour: components["schemas"]["Colour"];
+      /** Past Seasons */
+      past_seasons: number;
+      /** Sample Size */
+      sample_size: number;
+      driest_sector: components["schemas"]["Sector"] | null;
+    };
+    /** @enum {string} */
+    Threshold: "slightly_drier" | "drier";
     /** ValidationError */
     ValidationError: {
       /** Location */
@@ -254,6 +405,30 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** WaterBalance */
+    WaterBalance: {
+      /** Daily */
+      daily: components["schemas"]["Daily"][];
+      /** Weekly */
+      weekly: components["schemas"]["Week"][];
+      /** Weather Missing Days */
+      weather_missing_days: number;
+      /**
+       * Shortfall Since
+       * Format: date
+       */
+      shortfall_since: string;
+      /** Total Shortfall Mm */
+      total_shortfall_mm: number | null;
+      /** Estimated Need Date */
+      estimated_need_date: string | null;
+      /** Estimated Need Mm */
+      estimated_need_mm: number | null;
+      /** Estimated Need M3 Ha */
+      estimated_need_m3_ha: number | null;
+      /** Rain Last 7 Days Mm */
+      rain_last_7_days_mm: number | null;
     };
     /** Weather */
     Weather: {
@@ -276,6 +451,27 @@ export interface components {
        */
       source: "archive" | "forecast";
     };
+    /** Week */
+    Week: {
+      /**
+       * Start
+       * Format: date
+       */
+      start: string;
+      /**
+       * End
+       * Format: date
+       */
+      end: string;
+      /** Crop Need Mm */
+      crop_need_mm: number | null;
+      /** Rain Mm */
+      rain_mm: number | null;
+      /** Effective Rain Mm */
+      effective_rain_mm: number | null;
+      /** Shortfall Mm */
+      shortfall_mm: number | null;
+    };
   };
   responses: never;
   parameters: never;
@@ -285,6 +481,139 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  get_alert_api_v1_fields__uid__alerts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alert"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  put_alert_api_v1_fields__uid__alerts_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Settings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alert"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  status_api_v1_fields__uid__status_get: {
+    parameters: {
+      query?: {
+        date?: string | null;
+      };
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Status"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  water_balance_api_v1_fields__uid__water_balance_get: {
+    parameters: {
+      query?: {
+        from?: string | null;
+        to?: string | null;
+      };
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WaterBalance"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   health_api_v1_health_get: {
     parameters: {
       query?: never;

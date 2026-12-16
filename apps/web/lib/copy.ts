@@ -1,3 +1,4 @@
+import type { Status } from "./api";
 import type { Metric } from "./store";
 
 const words = [
@@ -36,33 +37,49 @@ export const formatDate = (date: string) => selected.format(new Date(date));
 export const formatShortDate = (date: string) => short.format(new Date(date));
 export const formatMonth = (date: string) => month.format(new Date(date));
 
-/** Phase 07 supplies the z-score and decides whether a sector qualifies. */
-export function statusHeadline(
-  z: number,
-  seasons: number,
-  driestSector?: string,
-): { headline: string; color: "ink" | "dry-text"; paragraph: string } {
-  if (seasons < 2)
+export const headlines = {
+  drier: "Drier than usual for this time of year",
+  slightly_drier: "Slightly drier than usual",
+  usual: "Within the usual range",
+  not_enough_history: "Not enough history to compare yet",
+} satisfies Record<Status["headline_key"], string>;
+
+export type Comparison = Pick<
+  Status,
+  "headline_key" | "past_seasons" | "z" | "driest_sector"
+>;
+
+export function statusHeadline({
+  headline_key: key,
+  past_seasons,
+  z,
+  driest_sector,
+}: Comparison) {
+  const headline = headlines[key];
+  if (key === "not_enough_history")
     return {
-      headline: "Not enough history to compare yet",
+      headline,
       color: "ink",
       paragraph:
         "Surco compares each week with past seasons. Once this field has two seasons of images, you'll see how this one compares.",
     };
-  const comparison = `the same week in the last ${numberWord(seasons)} seasons.`;
-  if (z <= -0.5)
+  const comparison = `the same week in the last ${numberWord(past_seasons)} seasons.`;
+  if (key === "usual")
     return {
-      headline:
-        z <= -1
-          ? "Drier than usual for this time of year"
-          : "Slightly drier than usual",
-      color: "dry-text",
-      paragraph: `Canopy moisture is ${Math.abs(z).toFixed(1)} standard deviations below ${comparison}${driestSector ? ` The ${driestSector} sector is driest.` : ""}`,
+      headline,
+      color: "ink",
+      paragraph: `Canopy moisture is close to ${comparison}`,
     };
+  const sector = driest_sector
+    ? ` The ${driest_sector.label} sector is driest.`
+    : "";
   return {
-    headline: "Within the usual range",
-    color: "ink",
-    paragraph: `Canopy moisture is close to ${comparison}`,
+    headline,
+    color: "dry-text",
+    paragraph:
+      z === null
+        ? null
+        : `Canopy moisture is ${Math.abs(z).toFixed(1)} standard deviations below ${comparison}${sector}`,
   };
 }
 
@@ -107,7 +124,7 @@ export const copy = {
   cloudyTick: (date: string) => `${formatShortDate(date)}, too cloudy to use`,
   vegetation: "Vegetation (NDVI)",
   moisture: "Canopy moisture (NDMI)",
-  waterNeed: "Water need per day",
+  waterNeed: "Water need per day, estimated",
   rainLastWeek: "Rain, last 7 days",
   millimeters: "mm",
   axisName: { ndvi: "NDVI", ndmi: "NDMI" },
@@ -121,11 +138,21 @@ export const copy = {
   date: "Date",
   metric: "Metric",
   waterTitle: "Weekly water need and rain",
-  cropNeed: "Crop need",
+  cropNeed: "Crop need, estimated",
   rain: "Rain",
   shortfall: (date: string, mm: number) =>
     `Shortfall since ${formatShortDate(date)}: ${mm} mm`,
   setAlert: "Set a dryness alert",
+  alertWhen: "Alert me when",
+  alertOptions: {
+    slightly_drier: headlines.slightly_drier,
+    drier: "Drier than usual",
+    off: "Off",
+  },
+  saveAlert: "Set alert",
+  alertError: "Couldn't set the alert. Try again.",
+  triggered: (category: Status["category"]) =>
+    `Dryness alert: ${headlines[category]}`,
   alertSet: "Alert set",
   downloadCsv: "Download CSV",
   footer:

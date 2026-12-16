@@ -3,8 +3,9 @@
 import { useId } from "react";
 import type { Observation } from "../../lib/api";
 import { copy } from "../../lib/copy";
-import { useObservations } from "../../lib/queries";
+import { useAlerts, useObservations, useSetAlerts } from "../../lib/queries";
 import { PillButton } from "../ui/PillButton";
+import { AlertDialog, type AlertDialogProps } from "./AlertDialog";
 
 const csv = {
   filename: "observations.csv",
@@ -33,17 +34,26 @@ function download(rows: readonly Observation[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 0);
 }
 
-export type ActionsProps = { observations: readonly Observation[] };
-export function ActionsView({ observations }: ActionsProps) {
+export type ActionsProps = {
+  observations: readonly Observation[];
+  alert?: AlertDialogProps;
+};
+export function ActionsView({ observations, alert }: ActionsProps) {
   const description = useId();
   return (
     <div className="flex flex-wrap gap-inner">
-      <PillButton variant="alert" disabled aria-describedby={description}>
-        {copy.setAlert}
-      </PillButton>
-      <span className="sr-only" id={description}>
-        {copy.unavailable}
-      </span>
+      {alert ? (
+        <AlertDialog {...alert} />
+      ) : (
+        <>
+          <PillButton variant="alert" disabled aria-describedby={description}>
+            {copy.setAlert}
+          </PillButton>
+          <span className="sr-only" id={description}>
+            {copy.unavailable}
+          </span>
+        </>
+      )}
       <PillButton
         variant="ghost"
         disabled={!observations.length}
@@ -55,7 +65,29 @@ export function ActionsView({ observations }: ActionsProps) {
   );
 }
 
-export function Actions({ fieldId }: { fieldId: string | null }) {
+function FieldActions({ fieldId }: { fieldId: string }) {
   const { data } = useObservations(fieldId);
-  return <ActionsView observations={data ?? []} />;
+  const { data: settings } = useAlerts(fieldId);
+  const mutation = useSetAlerts(fieldId);
+  return (
+    <ActionsView
+      observations={data ?? []}
+      alert={
+        settings
+          ? {
+              settings,
+              save: mutation.mutateAsync,
+              pending: mutation.isPending,
+            }
+          : undefined
+      }
+    />
+  );
+}
+export function Actions({ fieldId }: { fieldId: string | null }) {
+  return fieldId ? (
+    <FieldActions key={fieldId} fieldId={fieldId} />
+  ) : (
+    <ActionsView observations={[]} />
+  );
 }

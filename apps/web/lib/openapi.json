@@ -5,6 +5,226 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/fields/{uid}/alerts": {
+      "get": {
+        "summary": "Get Alert",
+        "operationId": "get_alert_api_v1_fields__uid__alerts_get",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Alert",
+        "operationId": "put_alert_api_v1_fields__uid__alerts_put",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fields/{uid}/status": {
+      "get": {
+        "summary": "Status",
+        "operationId": "status_api_v1_fields__uid__status_get",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fields/{uid}/water-balance": {
+      "get": {
+        "summary": "Water Balance",
+        "description": "Estimate demand through the latest usable observation or the requested end date.",
+        "operationId": "water_balance_api_v1_fields__uid__water_balance_get",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterBalance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "summary": "Health",
@@ -403,6 +623,39 @@
   },
   "components": {
     "schemas": {
+      "Alert": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "threshold": {
+            "$ref": "#/components/schemas/Threshold"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/State"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["enabled", "threshold"],
+        "title": "Alert"
+      },
+      "Category": {
+        "type": "string",
+        "enum": ["drier", "slightly_drier", "usual", "not_enough_history"]
+      },
+      "Colour": {
+        "type": "string",
+        "enum": ["dry-text", "ink"]
+      },
       "Corner": {
         "prefixItems": [
           {
@@ -415,6 +668,133 @@
         "type": "array",
         "maxItems": 2,
         "minItems": 2
+      },
+      "Daily": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "ndvi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ndvi"
+          },
+          "estimated_kc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Kc"
+          },
+          "et0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Et0"
+          },
+          "etc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etc"
+          },
+          "precipitation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precipitation"
+          },
+          "effective_rain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Rain"
+          },
+          "net_need_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Need Mm"
+          },
+          "net_need_m3_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Need M3 Ha"
+          },
+          "balance_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Mm"
+          },
+          "weather_missing": {
+            "type": "boolean",
+            "title": "Weather Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "ndvi",
+          "estimated_kc",
+          "et0",
+          "etc",
+          "precipitation",
+          "effective_rain",
+          "net_need_mm",
+          "net_need_m3_ha",
+          "balance_mm",
+          "weather_missing"
+        ],
+        "title": "Daily"
       },
       "Farm": {
         "properties": {
@@ -701,6 +1081,148 @@
         ],
         "title": "Observation"
       },
+      "Sector": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ndmi_mean": {
+            "type": "number",
+            "title": "Ndmi Mean"
+          },
+          "field_mean": {
+            "type": "number",
+            "title": "Field Mean"
+          }
+        },
+        "type": "object",
+        "required": ["label", "ndmi_mean", "field_mean"],
+        "title": "Sector"
+      },
+      "Settings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "threshold": {
+            "$ref": "#/components/schemas/Threshold"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["enabled", "threshold"],
+        "title": "Settings"
+      },
+      "State": {
+        "properties": {
+          "triggered": {
+            "type": "boolean",
+            "title": "Triggered"
+          },
+          "evaluated_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Evaluated On"
+          },
+          "obs_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Obs Date"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "type": "object",
+        "required": ["triggered", "evaluated_on", "obs_date", "category", "z"],
+        "title": "State"
+      },
+      "Status": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "ndmi_mean": {
+            "type": "number",
+            "title": "Ndmi Mean"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "headline_key": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "colour": {
+            "$ref": "#/components/schemas/Colour"
+          },
+          "past_seasons": {
+            "type": "integer",
+            "title": "Past Seasons"
+          },
+          "sample_size": {
+            "type": "integer",
+            "title": "Sample Size"
+          },
+          "driest_sector": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sector"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "ndmi_mean",
+          "z",
+          "category",
+          "headline_key",
+          "headline",
+          "colour",
+          "past_seasons",
+          "sample_size",
+          "driest_sector"
+        ],
+        "title": "Status"
+      },
+      "Threshold": {
+        "type": "string",
+        "enum": ["slightly_drier", "drier"]
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -736,6 +1258,102 @@
         "type": "object",
         "required": ["loc", "msg", "type"],
         "title": "ValidationError"
+      },
+      "WaterBalance": {
+        "properties": {
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/Daily"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/Week"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "weather_missing_days": {
+            "type": "integer",
+            "title": "Weather Missing Days"
+          },
+          "shortfall_since": {
+            "type": "string",
+            "format": "date",
+            "title": "Shortfall Since"
+          },
+          "total_shortfall_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Shortfall Mm"
+          },
+          "estimated_need_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Need Date"
+          },
+          "estimated_need_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Need Mm"
+          },
+          "estimated_need_m3_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Need M3 Ha"
+          },
+          "rain_last_7_days_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rain Last 7 Days Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily",
+          "weekly",
+          "weather_missing_days",
+          "shortfall_since",
+          "total_shortfall_mm",
+          "estimated_need_date",
+          "estimated_need_mm",
+          "estimated_need_m3_ha",
+          "rain_last_7_days_mm"
+        ],
+        "title": "WaterBalance"
       },
       "Weather": {
         "properties": {
@@ -804,6 +1422,74 @@
           "source"
         ],
         "title": "Weather"
+      },
+      "Week": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "crop_need_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Need Mm"
+          },
+          "rain_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rain Mm"
+          },
+          "effective_rain_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Rain Mm"
+          },
+          "shortfall_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortfall Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "crop_need_mm",
+          "rain_mm",
+          "effective_rain_mm",
+          "shortfall_mm"
+        ],
+        "title": "Week"
       }
     }
   }
