@@ -177,7 +177,7 @@ def grid(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=db.CorsSettings().cors_origins,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type", "If-None-Match"],
     expose_headers=["ETag", "X-Request-ID"],
 )

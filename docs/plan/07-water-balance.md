@@ -13,22 +13,22 @@ Estimate daily crop water demand and flag dryness. It combines Open-Meteo ET0 an
 
 ## Tasks
 
-- [ ] **Verify before coding** (record under Verified):
-  - [ ] Open-Meteo daily variables for FAO-56 ET0 and precipitation, archive vs forecast endpoints, the timezone parameter, and the free-tier limits and non-commercial terms;
-  - [ ] the Kc–NDVI linear form and its coefficients from a cited source (peer-reviewed, ideally for a crop and climate similar to Córdoba). Record the formula, the source and its validity range;
-  - [ ] the effective rain method (e.g. USDA-SCS or the FAO fixed-percentage method) with its source.
-- [ ] Daily weather completeness: fill `weather_daily` for the whole backfill range (reuse the phase 03 fetcher). Mark gaps; don't fill them silently.
-- [ ] Daily NDVI: interpolate usable observations to a daily series (linear between observations, no extrapolation beyond a configurable gap such as 20 days, after which the value is null). Unit test it.
-- [ ] Kc = a·NDVI + b (verified coefficients), clamped to the source's valid range. Labelled "estimated Kc" everywhere.
-- [ ] ETc = Kc × ET0; effective rain by the verified method; net need = max(ETc − effective rain, 0) in mm and m³/ha (×10). Keep the signed daily balance too if `components.md` needs it.
-- [ ] `GET /fields/{id}/water-balance?from=&to=`: daily and aggregated values in the shape the WaterBalanceBars spec needs.
-- [ ] Stress z-score: for the selected date, z = (NDMI_mean − μ) / σ, where μ and σ come from usable NDMI observations in **previous seasons** within ±7 days of the same day-of-year. Require a minimum sample count (e.g. ≥ 4 observations across ≥ 2 seasons); below that, return the "not enough history" case from `copy.md`.
-- [ ] Map z to the status categories and headline text **exactly** as `copy.md` defines them, implemented once in the backend (the frontend `copy.ts` only renders). Record where each threshold comes from.
-- [ ] Driest sector: split the field into sectors (method per `components.md`/`copy.md` if specified; otherwise propose one and ask), compute the NDMI mean per sector from the grid, and report the lowest with its direction or label.
-- [ ] `GET /fields/{id}/status?date=`: z-score, category, headline key, driest sector, sample size.
-- [ ] Alert settings: `PUT /fields/{id}/alerts` stored in `fields.alert_settings` (thresholds per `components.md`). Alerts show in the app only (pending decision); the daily job evaluates them and records the state.
-- [ ] Wire the frontend StatusHeadline, MetricGrid and WaterBalanceBars to the new endpoints, replacing their empty states.
-- [ ] Tests: interpolation, Kc clamp, net need with rain > ETc, the z-score with insufficient history, category boundaries, and unit conversion (1 mm = 10 m³/ha).
+- [x] **Verify before coding** (record under Verified):
+  - [x] Open-Meteo daily variables for FAO-56 ET0 and precipitation, archive vs forecast endpoints, the timezone parameter, and the free-tier limits and non-commercial terms;
+  - [x] the Kc–NDVI linear form and its coefficients from a cited source (peer-reviewed, ideally for a crop and climate similar to Córdoba). Record the formula, the source and its validity range;
+  - [x] the effective rain method (e.g. USDA-SCS or the FAO fixed-percentage method) with its source.
+- [x] Daily weather completeness: fill `weather_daily` for the whole backfill range (reuse the phase 03 fetcher). Mark gaps; don't fill them silently.
+- [x] Daily NDVI: interpolate usable observations to a daily series (linear between observations, no extrapolation beyond a configurable gap such as 20 days, after which the value is null). Unit test it.
+- [x] Kc = a·NDVI + b (verified coefficients), clamped to the source's valid range. Labelled "estimated Kc" everywhere.
+- [x] ETc = Kc × ET0; effective rain by the verified method; net need = max(ETc − effective rain, 0) in mm and m³/ha (×10). Keep the signed daily balance too if `components.md` needs it.
+- [x] `GET /fields/{id}/water-balance?from=&to=`: daily and aggregated values in the shape the WaterBalanceBars spec needs.
+- [x] Stress z-score: for the selected date, z = (NDMI_mean − μ) / σ, where μ and σ come from usable NDMI observations in **previous seasons** within ±7 days of the same day-of-year. Require a minimum sample count (e.g. ≥ 4 observations across ≥ 2 seasons); below that, return the "not enough history" case from `copy.md`.
+- [x] Map z to the status categories and headline text **exactly** as `copy.md` defines them, implemented once in the backend (the frontend `copy.ts` only renders). Record where each threshold comes from.
+- [x] Driest sector: split the field into sectors (method per `components.md`/`copy.md` if specified; otherwise propose one and ask), compute the NDMI mean per sector from the grid, and report the lowest with its direction or label.
+- [x] `GET /fields/{id}/status?date=`: z-score, category, headline key, driest sector, sample size.
+- [x] Alert settings: `PUT /fields/{id}/alerts` stored in `fields.alert_settings` (thresholds per `components.md`). Alerts show in the app only (pending decision); the daily job evaluates them and records the state.
+- [x] Wire the frontend StatusHeadline, MetricGrid and WaterBalanceBars to the new endpoints, replacing their empty states.
+- [x] Tests: interpolation, Kc clamp, net need with rain > ETc, the z-score with insufficient history, category boundaries, and unit conversion (1 mm = 10 m³/ha).
 
 ## Acceptance criteria
 
@@ -73,3 +73,10 @@ Apply the fraction to each day's precipitation in mm. This linear method preserv
 ### Summer plausibility check · 2026-12-15
 
 [Rivetti (2006), Table 3, Río Cuarto, Córdoba](https://tecnoriegovalley.com.ar/uploads/produccion-de-maiz-en-diferentes-regimenes-de-riego-3225.pdf#page=7) reports **559–587 mm ETc** by water balance and **300–360 mm irrigation applied** across irrigated maize treatments T1–T4 for the crop cycle sown October 1, 2001. Compare complete November–March pivot estimates against these magnitudes and report coverage. The windows differ, and applied irrigation depends on soil storage and management. Use it only as context for estimated net need. An exact November–March net requirement for this pivot remains unverified.
+
+### Acceptance evidence · 2026-12-15
+
+- Pivot Nov–Mar estimated ETc / net need (mm): 2023–24 425.0 / 318.6, 2024–25 615.0 / 472.2, 2025–26 549.9 / 403.4, all 151–152 days with weather. Rivetti (2006) irrigated maize ETc 559–587 mm per crop cycle: same magnitude (different window, proxy Kc).
+- Thresholds: status categories from `docs/design/copy.md` (Status headline); driest sector 0.03 below the field mean and ≥ 10% of clear pixels (user decision 2026-12-15).
+- Previous seasons only, ±7 days with year wrap: `services/worker/tests/test_status.py` synthetic history; boundaries at z = −1 and −0.5 tested.
+- `make check` green: 78 web, 62 backend tests. Independent verifier: S1–S10 and S13 passed; the alert race and estimate labels it found are fixed.

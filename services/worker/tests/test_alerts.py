@@ -2,6 +2,7 @@ from datetime import date
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 from test_backend import FIELD
 
@@ -159,3 +160,9 @@ def test_put_retries_after_daily_update(
     assert client.get(url).json() == saved.json()
     assert saved.json()["threshold"] == "slightly_drier"
     assert saved.json()["state"]["obs_date"] == "2026-12-04"
+
+
+def test_put_allowed_by_cors() -> None:
+    # Browsers preflight PUT /alerts; the CORS policy must allow it.
+    cors = next(m for m in app.user_middleware if m.cls is CORSMiddleware)
+    assert "PUT" in cors.kwargs["allow_methods"]

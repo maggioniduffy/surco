@@ -27,7 +27,7 @@ Source of truth for wording: `docs/plan/07-water-balance.md`, `docs/design/copy.
 | T3 Status backend | S7–S10, S13 | delegated: Codex, parallel with T1/T2 (disjoint new modules) | done ctx_b46669db0721, commit a9bc8ca | RED 16 failed → GREEN 16 passed (incl. NDVI SHA pin); make check 44 passed |
 | T4 Alerts backend | S11 | delegated: Codex, after T3 | done ctx_35bfd8f4bc5a (+ parent glue: routers, daily-job call) | RED 10 → GREEN 10; parent make check 60 passed |
 | T5 Frontend | S6, S10–S12 | delegated: Codex, after T2–T4 | done ctx_7ae35b5d5642 | RED 16 failed → GREEN 30 focused, 78 web; parent make check exit 0 (78 web, 60 backend) |
-| T6 Acceptance | S13, all | parent + Codex verifier (Risk items 1, 3) | open | |
+| T6 Acceptance | S13, all | parent + Codex verifier (Risk items 1, 3, 4) | done | verifier + 2 fixes; parent CORS fix RED→GREEN; make check 78 web / 62 backend; screenshots |
 
 ## Log
 
@@ -45,3 +45,4 @@ Source of truth for wording: `docs/plan/07-water-balance.md`, `docs/design/copy.
 - L12 (2026-12-15): Verifier ctx_0d200e4405e0: S1–S10, S13, risk 1 and risk 3 PASS (NDVI grid identical bytes/ETag vs 5e0328f); risk 4/S11 FAIL (PUT persists stale state over a newer daily evaluation) → fix ctx_524676db6f15; S12 FAIL (rain and shortfall lack estimate labels).
 - L13 (2026-12-15, user): "Add 'estimated' (Recommended)" → "Rain, last 7 days, estimated", "Estimated shortfall since {Mon d}: {n} mm".
 - L14 (2026-12-15): Fixes landed: copy 336ac6e (ctx_b92a85743db4, RED 2 failed → GREEN 29); alert race (ctx_524676db6f15, RED obs 2026-12-01 vs 2026-12-04 → GREEN, make check 78 web / 61 backend). PUT now 409 after 3 conflicting attempts. Next: live check and screenshots.
+- L15 (2026-12-15): Live check found PUT missing from CORS allow_methods (browser preflight 400); parent added test_put_allowed_by_cors (RED → GREEN) and the one-word fix. Screenshots in docs/progress/phase-07/. Open: React hydration mismatch on dev-only /_states. Phase 07 closed.
