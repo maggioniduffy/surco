@@ -19,10 +19,12 @@ from .db import (
     pool_for,
     save,
     save_weather,
+    weather_rows,
 )
 from .pipeline.network import ProviderError, retry
 from .pipeline.read import observe
 from .pipeline.search import search
+from .water import complete_weather
 
 VARIABLES = (
     "et0_fao_evapotranspiration",
@@ -77,6 +79,19 @@ def weather(
     save_weather(pool, farm.id, rows)
 
 
+def refresh_weather(
+    pool: Pool, farm: Farm, start: date, today: date, daily: bool
+) -> list[date]:
+    """Return dates still missing after the forecast and archive overlap."""
+    recent = today - timedelta(days=10)
+    first = max(start, recent) if daily else start
+    weather(pool, farm, recent, today, "forecast")
+    weather(pool, farm, first, today - timedelta(days=1), "archive")
+    present = complete_weather(weather_rows(pool, farm.id, first, today))
+    expected = (first + timedelta(days=i) for i in range((today - first).days + 1))
+    return [day for day in expected if day not in present]
+
+
 def update(
     pool: Pool,
     raster: ThreadPoolExecutor,
@@ -110,15 +125,14 @@ def process(
     try:
         today = datetime.now(ZoneInfo(ZONE)).date()
         start = date(today.year - int(today.month < 7) - cfg.previous_seasons, 7, 1)
-        recent = today - timedelta(days=10)
-        weather(pool, farm, recent, today, "forecast")
-        weather(
-            pool,
-            farm,
-            max(start, recent) if daily else start,
-            today - timedelta(days=1),
-            "archive",
-        )
+        missing = refresh_weather(pool, farm, start, today, daily)
+        if missing:
+            print(
+                json.dumps(
+                    {"field": str(farm.id), "weather_missing_days": len(missing)}
+                ),
+                flush=True,
+            )
         previous = observations(pool, farm.id) if daily else []
         if previous:
             start = max(start, previous[-1].obs_date - timedelta(days=5))
