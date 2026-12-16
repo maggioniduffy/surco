@@ -3,6 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as LibreMap } from "maplibre-gl";
 import {
+  type RefObject,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -24,6 +25,7 @@ import { Grain } from "./Grain";
 
 type Props = {
   grid?: Grid;
+  overlayRef?: RefObject<HTMLDivElement | null>;
   outline?: Boundary | null;
   editing: boolean;
   draft: Boundary | null;
@@ -107,6 +109,7 @@ export function MapCanvas(props: Props) {
 
 function MapInstance({
   grid,
+  overlayRef,
   outline,
   editing,
   draft,
@@ -221,31 +224,33 @@ function MapInstance({
     const padding = Number.parseFloat(
       style.getPropertyValue("--spacing-target"),
     );
+    const gap = Number.parseFloat(style.getPropertyValue("--spacing-inner"));
+    const overlay = overlayRef?.current;
     const fitField = () => {
-      // On a phone the legend and attribution share the bottom of the field.
       const narrow =
         map.getContainer().clientWidth <
         Number.parseFloat(style.getPropertyValue("--spacing-map"));
       map.fitBounds(extent, {
-        padding: narrow
-          ? {
-              left: padding,
-              right: padding,
-              top: 2 * padding,
-              bottom: 3 * padding,
-            }
-          : padding,
+        padding: {
+          left: Math.max(padding, (overlay?.offsetLeft ?? 0) + gap),
+          right: padding,
+          top: narrow ? 2 * padding : padding,
+          bottom: Math.max(padding, (overlay?.offsetHeight ?? 0) + gap),
+        },
         duration: 0,
       });
     };
     fitField();
+    const observer = new ResizeObserver(fitField);
+    if (overlay) observer.observe(overlay);
     map.on("resize", fitField);
     return () => {
+      observer.disconnect();
       map.off("resize", fitField);
       if (map.getLayer("field")) map.removeLayer("field");
       if (map.getSource("field")) map.removeSource("field");
     };
-  }, [map, outline]);
+  }, [map, outline, overlayRef]);
 
   useLayoutEffect(() => {
     if (map && editing) return startEditor(map, initialDraft(), report);

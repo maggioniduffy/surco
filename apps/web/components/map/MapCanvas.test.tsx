@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { MapCanvas } from "./MapCanvas";
@@ -11,6 +12,7 @@ const { fitBounds, remove, on, off } = vi.hoisted(() => ({
 const play = vi.fn(),
   pause = vi.fn(),
   addSource = vi.fn(),
+  addLayer = vi.fn(),
   init = vi.fn();
 const draw = vi.hoisted(() => vi.fn());
 vi.mock("./grain-field", () => ({ drawGrain: draw, decodeGrid: vi.fn() }));
@@ -22,7 +24,7 @@ vi.mock("maplibre-gl", () => ({
     dragRotate = this.dragPan;
     doubleClickZoom = this.dragPan;
     constructor(private options: { container: HTMLDivElement }) {
-      init();
+      init(options);
       options.container.append(this.canvas);
     }
     getContainer = () => this.options.container;
@@ -39,7 +41,7 @@ vi.mock("maplibre-gl", () => ({
     on = on;
     off = off;
     addSource = addSource;
-    addLayer = vi.fn();
+    addLayer = addLayer;
     getSource = () => ({
       play,
       pause,
@@ -257,3 +259,79 @@ test("failed WebGL initialization displays the same grain canvas without map err
     unmount();
   }
 });
+
+const css = readFileSync("app/globals.css", "utf8");
+function mountMap(height = 0) {
+  vi.clearAllMocks();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const overlay = document.createElement("div");
+  Object.defineProperty(overlay, "offsetHeight", { value: height });
+  init.mockImplementationOnce(({ container }) => {
+    container.style.cssText = css.match(/@theme\s*\{([^}]+)}/)?.[1];
+  });
+  return render(
+    <MapCanvas
+      {...props}
+      overlayRef={{ current: overlay }}
+      outline={{ type: "Polygon", coordinates: [grid.bounds] }}
+    />,
+  );
+}
+
+test("the map wash uses the original light panel tone with its edge", async () => {
+  const tokens = readFileSync("../../docs/design/tokens.css", "utf8");
+  const tone = tokens.match(/--color-map: (.*);/)?.[1]?.toLowerCase();
+  const { unmount } = mountMap();
+  try {
+    await waitFor(() => expect(fitBounds).toHaveBeenCalledOnce());
+    const wash = addLayer.mock.calls.find(([layer]) => layer.id === "mute");
+    expect(wash?.[0].paint["background-color"].toLowerCase()).toBe(tone);
+    expect(css).toContain(
+      "outline: var(--spacing-map-outline) solid var(--color-map-edge)",
+    );
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("MapLibre keeps expanded attribution inset with opaque muted text", async () => {
+  const { unmount } = mountMap();
+  try {
+    await waitFor(() =>
+      expect(init).toHaveBeenCalledWith(
+        expect.objectContaining({ attributionControl: { compact: false } }),
+      ),
+    );
+    const rule = css.match(
+      /\.maplibregl-ctrl\.maplibregl-ctrl-attrib\s*\{([^}]+)}/,
+    )?.[1];
+    expect(rule).toContain("margin: var(--spacing-switcher)");
+    expect(rule).toContain("color: var(--color-muted)");
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+test.each([85, 127, 151])(
+  "fits above a legend occupying the bottom %i pixels",
+  async (height) => {
+    const { unmount } = mountMap(height);
+    try {
+      await waitFor(() => expect(fitBounds).toHaveBeenCalledOnce());
+      const padding = fitBounds.mock.calls[0]?.[1].padding;
+      expect(padding.bottom).toBeGreaterThan(height);
+      expect(padding.left).toBeGreaterThanOrEqual(44);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+    }
+  },
+);

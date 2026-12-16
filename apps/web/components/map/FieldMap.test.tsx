@@ -128,9 +128,9 @@ test.each([
   screen.getByText(caption);
   expect(screen.queryByText(copy.bare)).toBeNull();
 });
-test("submitting shows loading without the form", () => {
+test("submitting hides the form before backfill starts", () => {
   render(<FieldMapView {...props} drawMode="submitting" />);
-  screen.getByText(copy.loading);
+  expect(screen.queryByText(copy.loading)).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
 });
 test("image error offers retry", async () => {
@@ -258,4 +258,29 @@ test("grid errors retry the selected image without restarting backfill", async (
     ["west", "2026-01-04"],
   ]);
   expect(backfill).not.toHaveBeenCalled();
+});
+
+test("only a running backfill announces satellite fetching", async () => {
+  vi.spyOn(api, "fields").mockResolvedValue([created]);
+  vi.spyOn(api, "field").mockResolvedValue({
+    ...created,
+    backfill_status: "running",
+  });
+  render(
+    <QueryProvider>
+      <FieldMap fieldId="west" />
+    </QueryProvider>,
+  );
+  expect(screen.queryByText(copy.loading)).toBeNull();
+  await screen.findByText(copy.loading);
+});
+
+test("an uncached grid names the selected date on the map ground", async () => {
+  vi.spyOn(api, "grid").mockImplementation(() => new Promise(() => {}));
+  showMap(3);
+  const caption = await screen.findByText("Loading the map for Jan 3, 2026.");
+  expect(caption.getAttribute("role")).toBe("status");
+  expect(caption.classList.contains("text-muted")).toBe(true);
+  expect(caption.classList.contains("bg-surface")).toBe(false);
+  expect(screen.queryByText(copy.loading)).toBeNull();
 });

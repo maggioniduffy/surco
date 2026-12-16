@@ -4,7 +4,7 @@
 
 @theme {
   --color-ground: #f5f7f3;
-  --color-map: #cdd8cc;
+  --color-map: #e3e8e1;
   --color-ink: #142219;
   --color-muted: #405345;
   --color-water: #175f7c;
@@ -14,6 +14,8 @@
   --color-axis-line: #718275;
   --color-season-selection: #103e54;
   --color-map-edge: #617364;
+  /* Ramp, two gaps and two caption lines. Reserve the same space between dates. */
+  --spacing-map-legend: calc(6 * var(--spacing) + 3 * var(--text-caption));
   --spacing-map-outline: 1px;
 
   --color-on-water: #ffffff;
@@ -126,4 +128,15 @@
     transition: none;
     scroll-behavior: auto;
   }
+}
+
+/* Override MapLibre's flush attribution and translucent inherited outline ink. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  margin: var(--spacing-switcher);
+  color: var(--color-muted);
+  background-color: var(--color-map);
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: inherit;
 }

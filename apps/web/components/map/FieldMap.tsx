@@ -19,6 +19,7 @@ import { MapCanvas } from "./MapCanvas";
 
 export type FieldMapProps = {
   grid?: Grid;
+  loadingDate?: string;
   field?: Pick<Field, "name" | "area_ha" | "geom">;
   status: "empty" | "loading" | "noImage" | "error" | "ready";
   drawMode: DrawMode;
@@ -32,7 +33,7 @@ export type FieldMapProps = {
 
 export function NdviLegend() {
   return (
-    <div className="pointer-events-none absolute bottom-22 @xs:bottom-16 @xl:bottom-5.5 left-6 flex flex-col gap-2 text-caption text-muted">
+    <div className="flex flex-col gap-2 text-caption text-muted">
       <div className="ndvi-legend h-2 w-50 rounded-tick" aria-hidden="true" />
       <div className="flex w-50 justify-between">
         <span>{copy.bare}</span>
@@ -124,9 +125,12 @@ export function FieldMapView(props: FieldMapProps) {
   const { field, drawMode, status, draft, onDraft, onRetry } = props;
   const idle = drawMode === "idle";
   const submitting = drawMode === "submitting";
+  const overlayRef = useRef<HTMLDivElement>(null);
   const caption =
-    submitting || (idle && status === "loading")
-      ? copy.loading
+    idle && status === "loading"
+      ? props.loadingDate
+        ? copy.loadingMap(props.loadingDate)
+        : copy.loading
       : idle && status === "noImage"
         ? copy.noImage
         : idle && status === "error"
@@ -138,6 +142,7 @@ export function FieldMapView(props: FieldMapProps) {
       className="@container absolute inset-0 isolate"
     >
       <MapCanvas
+        overlayRef={overlayRef}
         grid={idle && status === "ready" ? props.grid : undefined}
         outline={idle ? field?.geom : submitting ? draft : undefined}
         editing={!idle && !submitting}
@@ -154,24 +159,31 @@ export function FieldMapView(props: FieldMapProps) {
           </span>
         </div>
       )}
-      {idle && status === "ready" && <NdviLegend />}
       {!idle && <DrawControls {...props} />}
-      {caption && (
-        <div className="pointer-events-none absolute inset-x-6 bottom-22 @xs:bottom-16 flex flex-wrap items-center gap-inner">
-          <p role="status" className="bg-surface text-label text-muted">
-            {caption}
-          </p>
-          {idle && status === "error" && (
-            <PillButton
-              variant="secondary"
-              className="pointer-events-auto"
-              onClick={onRetry}
-            >
-              {copy.tryAgain}
-            </PillButton>
+      <div
+        ref={overlayRef}
+        className="pointer-events-none absolute inset-x-6 bottom-0 pb-22 @xs:pb-16 @xl:pb-5.5"
+      >
+        <div className="min-h-map-legend">
+          {idle && status === "ready" && <NdviLegend />}
+          {caption && (
+            <div className="flex flex-wrap items-center gap-inner">
+              <p role="status" className="text-label text-muted">
+                {caption}
+              </p>
+              {status === "error" && (
+                <PillButton
+                  variant="secondary"
+                  className="pointer-events-auto"
+                  onClick={onRetry}
+                >
+                  {copy.tryAgain}
+                </PillButton>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -223,12 +235,13 @@ export function FieldMap({ fieldId }: { fieldId: string | null }) {
   );
   function status(): FieldMapProps["status"] {
     if (!fieldId) return "empty";
-    if (retry.isPending && retry.variables === fieldId) return "loading";
+    if (retry.isPending && retry.variables === fieldId) return "empty";
     if (field.isError || field.data?.backfill_status === "failed")
       return "error";
-    if (field.data?.backfill_status !== "done") return "loading";
+    if (field.data?.backfill_status === "running") return "loading";
+    if (field.data?.backfill_status !== "done") return "empty";
     if (images.isError) return "error";
-    if (!images.data) return "loading";
+    if (!images.data) return "empty";
     if (!date || !dates.includes(date)) return "noImage";
     if (grid.isError) return "error";
     return grid.data ? "ready" : "loading";
@@ -237,6 +250,9 @@ export function FieldMap({ fieldId }: { fieldId: string | null }) {
     <FieldMapView
       field={field.data ?? fields.data?.find((item) => item.id === fieldId)}
       status={status()}
+      loadingDate={
+        field.data?.backfill_status === "done" ? (date ?? undefined) : undefined
+      }
       grid={grid.data}
       drawMode={drawMode}
       draft={draft}
