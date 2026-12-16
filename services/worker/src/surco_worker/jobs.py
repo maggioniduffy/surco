@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 import httpx
 import psycopg
 
+from . import alerts
 from .db import (
     Farm,
     FieldDeleted,
@@ -180,5 +181,6 @@ def main() -> None:
     cfg = Settings()
     with pool_for(cfg) as pool, ThreadPoolExecutor(max_workers=1) as raster:
         results = [update(pool, raster, cfg, f, True) for f in fields(pool)]
+        results.append(alerts.evaluate_all(pool))
         if not all(results):
             raise SystemExit(1)

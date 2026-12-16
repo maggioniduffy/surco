@@ -22,10 +22,10 @@ Source of truth for wording: `docs/plan/07-water-balance.md`, `docs/design/copy.
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 Verify | S1 | delegated: Codex (role override, research) | done ctx_5489bc3bd7ad | Verified section filled; parent reviewed sources |
-| T2 Water balance backend | S2–S6, S13 | delegated: Codex (role override) | running ctx_ec937cb78170 | |
-| T3 Status backend | S7–S10, S13 | delegated: Codex, parallel with T1/T2 (disjoint new modules) | done ctx_b46669db0721 | RED 16 failed → GREEN 16 passed (incl. NDVI SHA pin); make check 44 passed |
-| T4 Alerts backend | S11 | delegated: Codex, after T3 | open | |
+| T1 Verify | S1 | delegated: Codex (role override, research) | done ctx_5489bc3bd7ad, commit a9bc8ca | Verified section filled; parent reviewed sources |
+| T2 Water balance backend | S2–S6, S13 | delegated: Codex (role override) | done ctx_ec937cb78170, commit (see L7) | RED missing import → 6 focused GREEN; make check 60 passed |
+| T3 Status backend | S7–S10, S13 | delegated: Codex, parallel with T1/T2 (disjoint new modules) | done ctx_b46669db0721, commit a9bc8ca | RED 16 failed → GREEN 16 passed (incl. NDVI SHA pin); make check 44 passed |
+| T4 Alerts backend | S11 | delegated: Codex, after T3 | done ctx_35bfd8f4bc5a (+ parent glue: routers, daily-job call) | RED 10 → GREEN 10; parent make check 60 passed |
 | T5 Frontend | S6, S10–S12 | delegated: Codex, after T2–T4 | open | |
 | T6 Acceptance | S13, all | parent + Codex verifier (Risk items 1, 3) | open | |
 
@@ -37,3 +37,5 @@ Source of truth for wording: `docs/plan/07-water-balance.md`, `docs/design/copy.
 - L4 (2026-12-15, user): "cap ram and cpu heat" → caps re-sent to workers (nice -n 15, sequential, one make check, capped PostGIS only).
 - L5 (2026-12-15): T3 granted grid.py (NDMI grid shares render/cache under its own key; NDVI /grid bytes pinned by a test). T1 done: Kc = 1.2395·NDVI + 0.0583 clamp [0.219435, 1.00032] (forage maize, Mexico, proxy; peak below FAO-56 maize mid 1.2, documented gap), Pe = 0.80·P, reference Rivetti 2006 Río Cuarto ETc 559–587 mm. T2 started.
 - L6 (2026-12-15): T3 done: z classified before 4-dp rounding, sample SD, headline_key = category, NDMI grid cached as ndmi-c1-v1; T1+T3 committed together. Risk item 3 (shared grid.py) queued for the T6 verifier.
+- L7 (2026-12-15): T2 done and committed (router include lands with T4's main.py). Pivot weather complete (0 missing days, 0 Open-Meteo calls). Nov–Mar estimated ETc / net need mm: 2023–24 425.02/318.64, 2024–25 615.00/472.16, 2025–26 549.94/403.43 vs Rivetti 559–587 mm ETc (crop cycle, different window): plausible magnitude.
+- L8 (2026-12-15): T4 done; parent wired water/alerts routers and alerts.evaluate_all in the daily job; make check green (60). Risk items 1 (alert_settings shape) and 4 (concurrent settings writes vs daily job) added to the T6 verifier.
