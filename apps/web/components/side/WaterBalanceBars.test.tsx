@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { WaterBalanceBarsView } from "./WaterBalanceBars";
 
@@ -49,4 +55,35 @@ test("weekly gaps leave the other bar visible and the tooltip distinguishes zero
   expect(tooltip.textContent).toContain("Rain: 0 mm");
   fireEvent.pointerLeave(chart);
   expect(screen.queryByRole("tooltip")).toBeNull();
+});
+
+test("weekly dates are centered under the first and last bar pairs", () => {
+  const weekly = Array.from({ length: 8 }, (_, i) => ({
+    start: new Date(Date.UTC(2026, 9, 13 + i * 7)).toISOString().slice(0, 10),
+    crop_need_mm: 10,
+    rain_mm: 5,
+  }));
+  render(
+    <WaterBalanceBarsView
+      water={{
+        weekly,
+        shortfall_since: "2026-10-13",
+        total_shortfall_mm: 5,
+      }}
+    />,
+  );
+  const chart = screen.getByRole("img");
+  const plotLeft = 44;
+  const weekWidth = 54;
+  const chartWidth = Number(chart.getAttribute("viewBox")?.split(" ")[2]);
+  const first = within(chart).getByText("Oct 13");
+  const last = within(chart).getByText("Dec 1");
+  expect(first.getAttribute("text-anchor")).toBe("middle");
+  expect(last.getAttribute("text-anchor")).toBe("middle");
+  expect(Number(first.getAttribute("x"))).toBe(plotLeft + weekWidth / 2);
+  const lastX = Number(last.getAttribute("x"));
+  expect(lastX).toBe(
+    plotLeft + (weekly.length - 1) * weekWidth + weekWidth / 2,
+  );
+  expect(lastX).toBeLessThanOrEqual(chartWidth - weekWidth / 2);
 });

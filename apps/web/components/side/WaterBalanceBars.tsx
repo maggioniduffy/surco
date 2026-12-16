@@ -138,17 +138,27 @@ export function WaterBalanceBarsView({
                 className="stroke-axis-line"
                 strokeWidth={baselineStroke}
               />
-              <text x={plotLeft} y={127} className="fill-muted">
-                {formatShortDate(first.start)}
-              </text>
               <text
-                x={chartWidth}
+                x={plotLeft + weekWidth / 2}
                 y={127}
-                textAnchor="end"
+                textAnchor="middle"
                 className="fill-muted"
               >
-                {formatShortDate(last.start)}
+                {formatShortDate(first.start)}
               </text>
+              {visible.length > 1 && (
+                <text
+                  x={Math.min(
+                    plotLeft + (visible.length - 1) * weekWidth + weekWidth / 2,
+                    chartWidth - weekWidth / 2,
+                  )}
+                  y={127}
+                  textAnchor="middle"
+                  className="fill-muted"
+                >
+                  {formatShortDate(last.start)}
+                </text>
+              )}
             </svg>
             {hovered && (
               <div
