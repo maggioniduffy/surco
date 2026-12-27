@@ -14,19 +14,21 @@ Run Surco publicly with a $0 target: the API as a Google Cloud Run service, back
 
 - [x] **Backend host decision.** Cloud Run, chosen by the user on 2026-12-27 over Render, Oracle, Fly.io, Koyeb and Hugging Face. See Verified.
 - [ ] **Cost review first.** List every account and resource for user approval: Google Cloud (payment method required; usage past the free tier is billed), Supabase free, Vercel Hobby (non-commercial), Open-Meteo (non-commercial), domain (optional; costs money). Close the open limits under Verified. **Stop until approved. Create no account or resource before that.**
-- [ ] Code, before any cloud resource exists:
-  - [ ] `surco-worker backfill <field-id>` CLI command that reuses `jobs.update`;
-  - [ ] `POST /fields` and `POST /fields/{id}/backfill` start a Cloud Run job execution in production and keep the in-process queue locally. If the start fails, the field ends as `failed` with a clear error and can be retried;
-  - [ ] grid prefetch no longer depends on CPU after the response (render neighbours in the backfill/daily job, or as their own requests);
-  - [ ] the rate limiter keys on the real client address behind Google's proxy, not `request.client.host`. Verify which forwarded value can be trusted before coding;
-  - [ ] the server listens on `$PORT`;
-  - [ ] `last_daily_run` on `/health`.
-- [ ] Container: one non-root `linux/amd64` image for the API and the jobs, built locally and pushed to Artifact Registry in the same region. Add a cleanup policy so storage stays under 0.5 GB.
+- [x] Code, before any cloud resource exists:
+  - [x] `surco-worker backfill` works through the queued fields one at a time. One job runs at once (advisory lock); a second one exits, and the first looks again before it stops. Fields left `running` by a stopped job are picked up;
+  - [x] with `BACKFILL_JOB` set, `POST /fields` and `POST /fields/{id}/backfill` queue the field and start the job; unset, the API keeps the in-process queue. If the start fails, the field ends as `failed` and can be retried;
+  - [x] no grid prefetch after the response on Cloud Run. The web app already requests the neighbouring dates;
+  - [x] the daily job updates only finished fields incrementally. Others get a full pass, so an interrupted backfill can't end as `done` with gaps;
+  - [x] the rate limiter keys on the last `X-Forwarded-For` entry on Cloud Run (`K_SERVICE` set);
+  - [x] the server listens on `$PORT`;
+  - [x] `last_daily_run` on `/health`: the last daily run without errors (migration `003_job_runs.sql`).
+- [ ] On the first deploy, send a forged `X-Forwarded-For` and confirm that Cloud Run appends the real address last. The docs don't say so.
+- [ ] Container: one non-root `linux/amd64` image for the API and the jobs (`infra/docker/Dockerfile.worker`, written; the jobs override the command), built locally and pushed to Artifact Registry in the same region. Add a cleanup policy so storage stays under 0.5 GB.
 - [ ] Google Cloud project in `us-west1` (Oregon, close to the Sentinel-2 bucket in `us-west-2`). Set a billing alert and a Cloud Run spend cap; the user approves the amount.
 - [ ] Cloud Run service (API): request-based billing, min instances 0, max instances 1 (the rate limiter is in memory), 1 vCPU, 512 MiB to start.
-- [ ] Cloud Run jobs: `backfill` (one field per execution, passed as an override) and `daily`. One task, a timeout well above the measured backfill time, and few retries. Limit how many backfills run at once, as the single local queue does today.
+- [ ] Cloud Run jobs: `backfill` and `daily`. One task each and few retries. The `backfill` timeout must cover the whole queue, not one field.
 - [ ] Cloud Scheduler: one daily trigger for `daily`, after the typical Sentinel-2 availability for the region.
-- [ ] Service accounts with the least access: the API may only run the `backfill` job with overrides, the scheduler may only run `daily`.
+- [ ] Service accounts with the least access: the API may only run the `backfill` job (`roles/run.invoker` on it), the scheduler may only run `daily`.
 - [ ] Secrets: `DATABASE_URL` in Secret Manager. No service account key files. Document the procedure.
 - [ ] Supabase, in a US West region: run the migrations, enable PostGIS, and connect through the shared pooler in **session mode** (port 5432). Confirm that the daily job's queries keep the project from pausing.
 - [ ] Database size: estimate `grid_cache` growth at the 50-field cap against the 500 MB limit; if it doesn't fit, propose an eviction rule or a lower cap.
@@ -67,7 +69,7 @@ All on 2026-12-27.
 - [Billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings): request-based CPU is only allocated during request processing.
 - [Task timeout](https://docs.cloud.google.com/run/docs/configuring/task-timeout): 10 minutes by default, 168 hours maximum.
 - [Container contract](https://docs.cloud.google.com/run/docs/container-contract): `linux/amd64`, listening on `0.0.0.0` and the injected `PORT`.
-- [`jobs.run`](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs/run): `POST https://run.googleapis.com/v2/{name}:run`; overrides need `run.jobs.runWithOverrides`.
+- [`jobs.run`](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs/run): `POST https://run.googleapis.com/v2/{name}:run` with an access token from the metadata server. No overrides are used.
 - [Spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps): Cloud Run is eligible; one project and one service per cap; gross estimated cost.
 - [Free program](https://docs.cloud.google.com/free/docs/free-cloud-features): a credit card or other payment method is required at signup.
 - [Scheduler](https://cloud.google.com/scheduler/pricing): 3 free jobs per billing account. [Artifact Registry](https://cloud.google.com/artifact-registry/pricing): 0.5 GB free storage. [Secret Manager](https://cloud.google.com/secret-manager/pricing): 6 active secret versions and 10,000 access operations free a month.
@@ -79,6 +81,8 @@ All on 2026-12-27.
 **Measured** with the phase 02 pipeline code from a cloud container, tile 20JML, October–December 2026:
 - Peak memory 192 MB, both for the pivot (129 ha) and a 2,000 ha circle. This excludes grid rendering and the STAC search.
 - About 4 s per scene, so roughly 40 minutes for 563 scenes. The phase 05 end-to-end run took 1.2 h on the dev machine. At 1 vCPU that is about 55–100 backfills a month before the daily job's share. Measure again on Cloud Run.
+
+**Image** smoke test with a 512 MB limit and a local PostGIS: about 147 MB compressed, so three versions fit in the free registry storage. The API answered `/health` as user `surco` on `PORT`, used 80 MB idle and stopped in 1 s. The first build failed to import rasterio because `python:3.12-slim` lacks `libexpat`; the Dockerfile now installs it. That `apt-get` line was not run (Debian's servers are blocked in the build environment; the library was copied in for the test), and the job stopped at the weather request for the same reason. Repeat the build and one real backfill on the dev machine.
 
 **Rejected hosts**
 - [Render](https://render.com/docs/free): no card needed, but free services sleep after 15 minutes without inbound traffic and cron jobs have no free plan.

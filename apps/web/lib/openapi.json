@@ -228,6 +228,7 @@
     "/api/v1/health": {
       "get": {
         "summary": "Health",
+        "description": "Report the database connection and the last daily run without errors.",
         "operationId": "health_api_v1_health_get",
         "responses": {
           "200": {
@@ -235,11 +236,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Health Api V1 Health Get"
+                  "$ref": "#/components/schemas/Health"
                 }
               }
             }
@@ -250,6 +247,7 @@
     "/health": {
       "get": {
         "summary": "Health",
+        "description": "Report the database connection and the last daily run without errors.",
         "operationId": "health_health_get",
         "responses": {
           "200": {
@@ -257,11 +255,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Health Health Get"
+                  "$ref": "#/components/schemas/Health"
                 }
               }
             }
@@ -955,6 +949,29 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "last_daily_run": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Daily Run"
+          }
+        },
+        "type": "object",
+        "required": ["status", "last_daily_run"],
+        "title": "Health"
       },
       "NewField": {
         "properties": {

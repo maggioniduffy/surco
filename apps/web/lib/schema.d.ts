@@ -66,7 +66,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Health */
+    /**
+     * Health
+     * @description Report the database connection and the last daily run without errors.
+     */
     get: operations["health_api_v1_health_get"];
     put?: never;
     post?: never;
@@ -83,7 +86,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Health */
+    /**
+     * Health
+     * @description Report the database connection and the last daily run without errors.
+     */
     get: operations["health_health_get"];
     put?: never;
     post?: never;
@@ -299,6 +305,13 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** Health */
+    Health: {
+      /** Status */
+      status: string;
+      /** Last Daily Run */
+      last_daily_run: string | null;
     };
     /** NewField */
     NewField: {
@@ -629,9 +642,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: string;
-          };
+          "application/json": components["schemas"]["Health"];
         };
       };
     };
@@ -651,9 +662,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: string;
-          };
+          "application/json": components["schemas"]["Health"];
         };
       };
     };

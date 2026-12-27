@@ -43,7 +43,7 @@ def database() -> str:
 def client(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     with psycopg.connect(database) as db:
         assert db.info.dbname == "surco_test"
-        db.execute("truncate fields cascade")
+        db.execute("truncate fields, job_runs cascade")
     monkeypatch.setenv("DATABASE_URL", database)
     monkeypatch.setenv("FIELD_CAP", "1")
     with TestClient(app) as c:
@@ -53,7 +53,10 @@ def client(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClien
 def test_health(client: TestClient) -> None:
     for route in ("/health", "/api/v1/health"):
         response = client.get(route)
-        assert response.status_code == 200 and response.json() == {"status": "ok"}
+        assert response.status_code == 200 and response.json() == {
+            "status": "ok",
+            "last_daily_run": None,
+        }
         assert response.headers["x-request-id"]
 
 

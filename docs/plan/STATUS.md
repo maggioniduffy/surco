@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 08 deploy (host chosen; cost review next)
+**Current phase:** 08 deploy (code ready; cost review next)
 
 ## Phases
 
@@ -30,6 +30,7 @@ Format: `YYYY-MM-DD · decision · why · status (accepted / pending user)`
 - 2026-12-15 · Dryness alerts in-app only for now · no email cost · accepted
 - 2026-12-15 · Backend host: Oracle Cloud + k3s may not be needed; evaluate $0 alternatives in phase 08 before committing · user remark · superseded 2026-12-27
 - 2026-12-27 · Backend host: Google Cloud Run (API service, backfill and daily jobs, Cloud Scheduler) instead of Oracle + k3s; needs a payment method and bills past the free tier, with a spend cap to limit it · backfills take about 40 min and outlive a web request, and nothing needs a permanent VM; comparison in 08-deploy.md Verified · accepted (user); accounts and resources still wait for the phase 08 cost review
+- 2026-12-27 · Backfills on Cloud Run go through one queue: a single job drains it field by field, as the local queue does · bounds database connections and cost, needs no job overrides; a second new field waits for the first (about 40 min) · accepted (implementation)
 - 2026-12-15 · Resource caps on the dev machine (12 cores, 7 GB RAM): capped containers, single-process servers, sequential checks, low build parallelism · user asked to cap RAM and CPU heat · accepted
 - 2026-12-15 · Progress screenshots per phase under `docs/progress/phase-NN/`, shown to the user at the end of each phase · user request · accepted
 - 2026-12-15 · Design skills for UI phases (05, 06, 09): `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max`, `ui-ux-pro-max:design`, used to review and polish within `docs/design/`, never to change it · user choice · accepted
@@ -77,3 +78,4 @@ Format: `YYYY-MM-DD · phase · what was done · next step`
 - 2026-12-15 · 06 grain field · Codex workers: grain ctx_03c8bc840186, contrast ctx_7910591472ba, review ctx_ba9e8bb863c4 (8 design skills + live checks), fixes ctx_1fd8fc6022f7 (map) and ctx_777b2dfbe52b/ctx_8b592cfd4e96/ctx_bf44cfa3ba0f (scrubber, chart axes, strict types); parent ran dataviz. Live: 0 idle redraws, 1 per change, prefetch 14.9 s ahead, no-WebGL fallback OK. `make check` green (75 web, 28 backend). Screenshots in docs/progress/phase-06/ · start phase 07
 - 2026-12-15 · 07 water balance · Codex workers: verify ctx_5489bc3bd7ad, water ctx_ec937cb78170, status ctx_b46669db0721, alerts ctx_35bfd8f4bc5a, web ctx_7ae35b5d5642, verifier ctx_0d200e4405e0, fixes ctx_524676db6f15 (alert race) and ctx_b92a85743db4 (estimate labels); parent fixed CORS PUT found in the live check. Pivot Nov–Mar ETc 425–615 mm vs Rivetti 559–587 mm; `make check` green (78 web, 62 backend); screenshots in docs/progress/phase-07/; open: hydration warning on the dev-only /_states page · start phase 08
 - 2026-12-27 · 08 deploy · Compared six free hosts against official limits, measured the worker (192 MB peak, about 4 s per scene), user chose Cloud Run; rewrote 08-deploy.md and updated 00-overview.md · cost review for user approval, then the code tasks
+- 2026-12-27 · 08 deploy · Code for Cloud Run: backfill job, job start from the API, safe daily pass, forwarded client address, `$PORT`, `last_daily_run`; fixed the image missing libexpat; 80 backend and 78 web tests green, image smoke-tested · cost review for user approval

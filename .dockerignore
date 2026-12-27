@@ -1,0 +1,6 @@
+*
+!services/worker/pyproject.toml
+!services/worker/uv.lock
+!services/worker/src
+!infra/db
+**/__pycache__

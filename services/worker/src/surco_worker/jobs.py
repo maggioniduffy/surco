@@ -3,6 +3,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Literal
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -34,6 +35,8 @@ VARIABLES = (
     "temperature_2m_max",
 )
 ZONE = "America/Argentina/Cordoba"
+# Advisory lock held by the one backfill job that works through the queue.
+QUEUE_LOCK = 7_308_325
 
 
 def weather(
@@ -99,7 +102,8 @@ def update(
     cfg: Settings,
     farm: Farm,
     daily: bool = False,
-) -> bool:
+) -> bool | None:
+    """Return whether the update succeeded, or None if another job has the field."""
     # The dedicated connection releases its lock on exit, even after a crash.
     # No pool connection or transaction is held across remote raster reads.
     with psycopg.connect(cfg.database_url, autocommit=True) as lock:
@@ -107,7 +111,7 @@ def update(
             "SELECT pg_try_advisory_lock(hashtextextended(%s,0))", (str(farm.id),)
         ).fetchone()
         if not acquired or not acquired[0]:
-            return False
+            return None
         if not lock.execute(
             """UPDATE fields SET backfill_status='running',
             backfill_error=NULL,updated_at=now() WHERE id=%s""",
@@ -174,13 +178,63 @@ def process(
     return error is None
 
 
+def drain(pool: Pool, raster: ThreadPoolExecutor, cfg: Settings) -> None:
+    """Backfill queued fields one at a time, oldest first."""
+    held: set[UUID] = set()
+    while farm := next(
+        (
+            f
+            for f in fields(pool)
+            # The queue lock means a running field was left by a stopped job.
+            if f.backfill_status in ("pending", "running") and f.id not in held
+        ),
+        None,
+    ):
+        if update(pool, raster, cfg, farm) is None:
+            held.add(farm.id)
+
+
+def backfill(pool: Pool, raster: ThreadPoolExecutor, cfg: Settings) -> None:
+    """Work through the queue unless another job already does."""
+    with psycopg.connect(cfg.database_url, autocommit=True) as lock:
+        while True:
+            row = lock.execute(
+                "SELECT pg_try_advisory_lock(%s)", (QUEUE_LOCK,)
+            ).fetchone()
+            if not row or not row[0]:
+                return
+            drain(pool, raster, cfg)
+            lock.execute("SELECT pg_advisory_unlock(%s)", (QUEUE_LOCK,))
+            # A job started before the unlock has exited, so check for its field.
+            if not any(f.backfill_status == "pending" for f in fields(pool)):
+                return
+
+
+def daily(pool: Pool, raster: ThreadPoolExecutor, cfg: Settings) -> bool:
+    # Only a finished field is safe to update incrementally. Others may have gaps.
+    results = [
+        update(pool, raster, cfg, f, f.backfill_status == "done") is not False
+        for f in fields(pool)
+    ]
+    results.append(alerts.evaluate_all(pool))
+    if not all(results):
+        return False
+    with pool.connection() as db:
+        db.execute(
+            """INSERT INTO job_runs VALUES ('daily',now())
+            ON CONFLICT(name) DO UPDATE SET succeeded_at=excluded.succeeded_at"""
+        )
+    return True
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Refresh Surco fields")
-    parser.add_argument("command", choices=["daily"])
-    parser.parse_args()
+    parser = argparse.ArgumentParser(description="Update Surco fields")
+    parser.add_argument("command", choices=["daily", "backfill"])
+    command = parser.parse_args().command
     cfg = Settings()
     with pool_for(cfg) as pool, ThreadPoolExecutor(max_workers=1) as raster:
-        results = [update(pool, raster, cfg, f, True) for f in fields(pool)]
-        results.append(alerts.evaluate_all(pool))
-        if not all(results):
+        if command == "backfill":
+            # Failures are stored on the field, where the user can retry them.
+            backfill(pool, raster, cfg)
+        elif not daily(pool, raster, cfg):
             raise SystemExit(1)

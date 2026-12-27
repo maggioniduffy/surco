@@ -28,6 +28,12 @@ class Settings(CorsSettings):
     field_cap: int = Field(50, gt=0)
     bbox: tuple[float, float, float, float] = (-66, -35, -62, -29)
     previous_seasons: int = Field(3, ge=2)
+    # Full name of the Cloud Run job. Unset, the API runs backfills itself.
+    backfill_job: str | None = Field(
+        None, pattern=r"^projects/[^/]+/locations/[^/]+/jobs/[^/]+$"
+    )
+    # Set by Cloud Run on every service.
+    k_service: str | None = None
 
 
 def pool_for(settings: Settings) -> Pool:
@@ -37,6 +43,8 @@ def pool_for(settings: Settings) -> Pool:
         min_size=1,
         max_size=6,
         timeout=4,
+        # An idle instance has no CPU, so connections can die unnoticed.
+        check=ConnectionPool.check_connection,
         open=False,
     )
 
@@ -120,6 +128,25 @@ def create(pool: Pool, cfg: Settings, data: NewField) -> Farm:
         ).fetchone()
         assert row
         return Farm(**data.model_dump(), **row, area_ha=area, utm_epsg=epsg)
+
+
+def queue_backfill(pool: Pool, uid: UUID) -> None:
+    """Queue a field for the backfill job, unless a job is already on it."""
+    with pool.connection() as db:
+        db.execute(
+            """UPDATE fields SET backfill_status='pending',backfill_error=NULL,
+            updated_at=now() WHERE id=%s AND backfill_status<>'running'""",
+            (uid,),
+        )
+
+
+def fail_backfill(pool: Pool, uid: UUID, error: str) -> None:
+    with pool.connection() as db:
+        db.execute(
+            """UPDATE fields SET backfill_status='failed',backfill_error=%s,
+            updated_at=now() WHERE id=%s AND backfill_status IN ('pending','running')""",
+            (error, uid),
+        )
 
 
 def observations(
