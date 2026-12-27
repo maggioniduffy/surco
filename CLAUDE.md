@@ -25,7 +25,7 @@ The `/phase <n>` command does steps 1–2 and lists the tasks left.
 | `docs/plan/05-frontend.md` | Field dashboard, all components and states |
 | `docs/plan/06-grain-field.md` | NDVI grain map on MapLibre |
 | `docs/plan/07-water-balance.md` | ET0, Kc, ETc, net need, stress z-score, driest sector, alerts |
-| `docs/plan/08-deploy.md` | $0 hosting, k3s CronJob, secrets, monitoring |
+| `docs/plan/08-deploy.md` | $0 hosting on Cloud Run, daily job, secrets, monitoring |
 | `docs/plan/09-polish.md` | Accessibility, performance, visual check, README, demo script |
 | `docs/design/HANDOFF.md` | Design handoff overview and non-negotiables |
 | `docs/design/tokens.md` | Colours, NDVI ramp, type, spacing, layout rules |

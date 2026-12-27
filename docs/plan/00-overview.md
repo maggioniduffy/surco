@@ -20,12 +20,12 @@ Give one reference for the architecture, stack, data model, API surface and key 
             │  └─ SVG charts (d3-scale / d3-shape)                           │
             └───────────────┬───────────────────────────────────────────────┘
                             │ HTTPS JSON (CORS: frontend origin only)
-            ┌───────────────▼─────────────── Oracle Cloud Free VM (k3s) ────┐
+            ┌───────────────▼─────────────── Google Cloud Run ──────────────┐
             │ FastAPI "worker" (Python 3.12, uv)                             │
             │  ├─ API: fields, observations, weather, grid, water balance    │
-            │  ├─ background backfill (per field, idempotent)                │
+            │  ├─ job: backfill (per field, idempotent), started by the API  │
             │  ├─ grid cache (rendered NDVI grids per field/date)            │
-            │  └─ CLI entrypoint `surco-worker daily` ◄── k3s CronJob (daily)│
+            │  └─ job: `surco-worker daily` ◄── Cloud Scheduler (daily)      │
             └──────┬──────────────────────┬──────────────────────┬──────────┘
                    │ SQL (asyncpg/psycopg)│ STAC search + COG    │ HTTPS
             ┌──────▼──────┐     ┌─────────▼─────────┐   ┌────────▼────────┐
@@ -36,7 +36,7 @@ Give one reference for the architecture, stack, data model, API surface and key 
             └─────────────┘     └───────────────────┘   └─────────────────┘
 ```
 
-Request flow: when a field is created, its row is stored and a backfill job is enqueued. The backfill searches STAC for the date range, reads windowed COGs, masks with SCL, computes statistics and upserts `observations` rows. It also fetches weather and upserts `weather_daily`. The frontend polls the field status, then loads observations, weather and grids. The daily CronJob runs the same code for new dates on every field.
+Request flow: when a field is created, its row is stored and a backfill job is enqueued. The backfill searches STAC for the date range, reads windowed COGs, masks with SCL, computes statistics and upserts `observations` rows. It also fetches weather and upserts `weather_daily`. The frontend polls the field status, then loads observations, weather and grids. The daily job runs the same code for new dates on every field.
 
 ## Stack
 
@@ -49,7 +49,7 @@ Request flow: when a field is created, its row is stored and a backfill job is e
 | Geo | pystac-client, rasterio (odc-stac optional), shapely, pyproj, numpy | |
 | DB | PostGIS: Docker locally, Supabase free in prod | |
 | Weather | Open-Meteo archive and forecast APIs | the free tier is **non-commercial only** |
-| Hosting | Oracle Cloud Always Free + k3s; frontend on Cloudflare Pages or Vercel Hobby | see phase 08 |
+| Hosting | Google Cloud Run (service + jobs) and Cloud Scheduler; frontend on Vercel Hobby | see phase 08 |
 
 ## Data model
 
@@ -125,9 +125,9 @@ The base path is `/api/v1`. All responses are JSON and all times are ISO 8601.
 - **SCL classes 4, 5 and 7 are valid** (vegetation, not-vegetated, unclassified). Everything else is masked.
 - **Store cloudy dates** as `usable = false`. The design shows them as visible but not selectable.
 - **Same-day scenes from overlapping tiles are deduplicated** into one observation.
-- **One Python image** serves both the API and the daily CronJob, so there is one code path for the computations.
+- **One Python image** serves both the API and the jobs, so there is one code path for the computations.
 - **Estimates, not measurements.** NDMI is a canopy moisture index and Kc-from-NDVI is an empirical model. Neither measures soil water, and the copy (`copy.md`) reflects that.
-- **No auth in v1** (pending user). A field cap and polygon size limit protect the free VM.
+- **No auth in v1** (pending user). A field cap and polygon size limit protect the free quotas.
 - **No GitHub Actions.** All checks run locally with one command (phase 01).
 
 ## Out of scope
